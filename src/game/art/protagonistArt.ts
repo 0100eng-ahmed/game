@@ -570,13 +570,13 @@ export function drawProtagonist(
   crownGrad.addColorStop(1, options.whiteFlash ? '#ffffff' : '#9c5a32');
   ctx.fillStyle = crownGrad;
   ctx.beginPath();
-  ctx.moveTo(-4.5, 1.2);
+  ctx.moveTo(-4.5, 0.5);
   ctx.quadraticCurveTo(-7.2, -3.8, -2.6, -6.1);
-  ctx.quadraticCurveTo(2.2, -8.2, 5.1, -3.6);
-  ctx.quadraticCurveTo(5.8, -1.9, 5.1, -0.6);
-  ctx.quadraticCurveTo(4.2, -3.4, 2.1, -3.7);
-  ctx.quadraticCurveTo(0.0, -4.4, -1.5, -2.0);
-  ctx.lineTo(-3.0, 2.1);
+  ctx.quadraticCurveTo(2.2, -8.2, 5.1, -4.0);
+  // Keep the lower hairline above the eye so the face remains readable in motion.
+  ctx.quadraticCurveTo(3.8, -3.0, 1.7, -3.2);
+  ctx.quadraticCurveTo(-0.2, -4.2, -1.8, -1.9);
+  ctx.lineTo(-3.0, 1.8);
   ctx.closePath();
   ctx.fill();
   ctx.strokeStyle = options.whiteFlash ? '#ffffff' : '#21110e';
