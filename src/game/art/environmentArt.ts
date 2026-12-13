@@ -504,6 +504,86 @@ export function drawLayeredBackground(
   }
 }
 
+
+// Cinematic atmosphere helpers: deterministic, cached overlays keep the Canvas2D
+// renderer visually rich without introducing per-frame allocations.
+function drawCaveStalactiteDetails(ctx: CanvasRenderingContext2D, timeSec: number): void {
+  ctx.save();
+  const gradient = ctx.createLinearGradient(0, 0, 0, 92);
+  gradient.addColorStop(0, 'rgba(5, 9, 18, 0.98)');
+  gradient.addColorStop(0.72, 'rgba(16, 27, 39, 0.92)');
+  gradient.addColorStop(1, 'rgba(48, 65, 78, 0.08)');
+  ctx.fillStyle = gradient;
+  for (let i = 0; i < 18; i++) {
+    const x = i * 48 - 12;
+    const len = 24 + hash01(i + 71, 13) * 58;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + 34, 0);
+    ctx.lineTo(x + 17, len);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Tiny cool highlights give the rock edges readable depth.
+  ctx.strokeStyle = 'rgba(112, 164, 190, 0.12)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 10; i++) {
+    const x = 18 + i * 83;
+    const len = 26 + hash01(i, 99) * 38;
+    ctx.beginPath();
+    ctx.moveTo(x, 2);
+    ctx.lineTo(x + 8, len);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawLayeredMist(ctx: CanvasRenderingContext2D, timeSec: number): void {
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  for (let i = 0; i < 3; i++) {
+    const y = 390 + i * 74 + Math.sin(timeSec * 0.22 + i * 1.7) * 8;
+    const x = ((timeSec * (7 + i * 3) + i * 263) % (WORLD_W + 260)) - 130;
+    const grad = ctx.createRadialGradient(x, y, 2, x, y, 190 + i * 24);
+    grad.addColorStop(0, i === 1 ? 'rgba(93, 157, 194, 0.075)' : 'rgba(111, 169, 194, 0.055)');
+    grad.addColorStop(1, 'rgba(75, 130, 170, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(x - 210, y - 65, 420, 130);
+  }
+  ctx.restore();
+}
+
+function drawLanternAtmosphere(ctx: CanvasRenderingContext2D, timeSec: number): void {
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  const flicker = 0.94 + Math.sin(timeSec * 8.4) * 0.025 + Math.sin(timeSec * 13.1) * 0.018;
+  const glow = ctx.createRadialGradient(0, 0, 3, 0, 0, 155);
+  glow.addColorStop(0, `rgba(255, 188, 88, ${0.22 * flicker})`);
+  glow.addColorStop(0.28, `rgba(255, 151, 55, ${0.10 * flicker})`);
+  glow.addColorStop(1, 'rgba(255, 126, 36, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(0, 0, 155, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// Subtle animated glints are deliberately decorative: they never affect collisions,
+// platform geometry, enemy visibility rules, or simulation state.
+function drawCrystalGlints(ctx: CanvasRenderingContext2D, timeSec: number): void {
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  for (let i = 0; i < 8; i++) {
+    const x = 75 + ((i * 97) % 660);
+    const y = 300 + ((i * 47) % 265);
+    const pulse = 0.18 + (0.5 + 0.5 * Math.sin(timeSec * 1.7 + i * 2.1)) * 0.32;
+    ctx.fillStyle = `rgba(151, 232, 255, ${pulse.toFixed(3)})`;
+    ctx.fillRect(x, y, 1.4, 7 + pulse * 9);
+    ctx.fillRect(x - 3, y + 3, 7, 1.2);
+  }
+  ctx.restore();
+}
+
 export function drawAmbientWorldGlows(
   ctx: CanvasRenderingContext2D,
   cameraShiftX: number,
@@ -643,6 +723,42 @@ function buildPlatformLayerCanvas(platforms: readonly Platform[]): HTMLCanvasEle
         );
       }
     }
+
+    // Fine stone grain and mineral flecks (deterministic so the texture never shimmers).
+    for (let k = 0; k < Math.floor(p.w / 9); k++) {
+      const fx = p.x + 5 + hash01(Math.floor(p.x) + k, Math.floor(p.y) + 31) * Math.max(1, p.w - 10);
+      const fy = cy + 7 + hash01(Math.floor(p.x) + k + 17, Math.floor(p.y) + 53) * Math.max(1, p.h - 10);
+      const alpha = 0.035 + hash01(k + 8, Math.floor(p.y) + 77) * 0.07;
+      ctx.fillStyle = `rgba(174, 194, 205, ${alpha.toFixed(3)})`;
+      ctx.fillRect(fx, fy, 1 + hash01(k, 91) * 1.4, 1);
+    }
+
+    // Small naturally fractured seams across the stone face.
+    if (p.h >= 16 && p.w >= 70) {
+      for (let k = 0; k < 2; k++) {
+        const cx = p.x + 18 + hash01(Math.floor(p.x) + k, Math.floor(p.y) + 121) * Math.max(2, p.w - 36);
+        const crackY = cy + 7 + hash01(k + 3, Math.floor(p.y) + 143) * Math.max(2, p.h - 12);
+        ctx.strokeStyle = 'rgba(3, 7, 13, 0.46)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(cx, crackY);
+        ctx.lineTo(cx + 2.5, crackY + 2.3);
+        ctx.lineTo(cx + 1.1, crackY + 4.2);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(154, 185, 199, 0.12)';
+        ctx.beginPath();
+        ctx.moveTo(cx + 1, crackY);
+        ctx.lineTo(cx + 3.4, crackY + 2.1);
+        ctx.stroke();
+      }
+    }
+
+    // Damp upper-face sheen catches the cavern's cold ambient light.
+    const wetSheen = ctx.createLinearGradient(p.x, cy + 5, p.x, cy + Math.max(8, p.h * 0.52));
+    wetSheen.addColorStop(0, 'rgba(113, 177, 207, 0.10)');
+    wetSheen.addColorStop(1, 'rgba(70, 116, 148, 0)');
+    ctx.fillStyle = wetSheen;
+    ctx.fillRect(p.x + 3, cy + 5, Math.max(0, p.w - 6), Math.max(2, p.h * 0.48));
 
     // Dark side rim shadows
     ctx.fillStyle = 'rgba(0, 0, 8, 0.45)';
@@ -793,6 +909,10 @@ export function drawAtmosphericLighting(
     // Soft drifting floor fog
     const fogShift = Math.sin(timeSec * 0.5) * 18;
     ctx.drawImage(getFogStrip(), fogShift - 20, WORLD_H - 90, WORLD_W + 40, 90);
+
+    // Multiple shallow mist layers create depth without obscuring gameplay silhouettes.
+    drawLayeredMist(ctx, timeSec);
+    drawCrystalGlints(ctx, timeSec);
   }
 
   // Fast pre-baked darkness vignette + 4 solid edge rectangles (zero per-frame radial gradients)
@@ -832,7 +952,13 @@ export function drawAtmosphericLighting(
   ctx.stroke();
   ctx.restore();
 
-  // Warm lantern glow illuminating nearby surfaces (cached sprite)
+  // Warm lantern glow illuminating nearby surfaces (cached sprite).
   const warmR = flickerR * 0.88;
   ctx.drawImage(getWarmGlow(), cx - warmR, cy - warmR, warmR * 2, warmR * 2);
+
+  // Additional soft amber spill makes the lantern feel like a real light source.
+  ctx.save();
+  ctx.translate(cx, cy);
+  drawLanternAtmosphere(ctx, timeSec);
+  ctx.restore();
 }
