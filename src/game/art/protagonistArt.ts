@@ -149,7 +149,8 @@ export function drawProtagonist(
 
   ctx.save();
   ctx.translate(anchorX, anchorY);
-  ctx.scale(p.facing * p.scaleX, p.scaleY);
+  // Slightly larger on-screen silhouette; gameplay body and collision bounds are untouched.
+  ctx.scale(p.facing * p.scaleX * 1.08, p.scaleY * 1.08);
 
   // Soft ground shadow when grounded
   if (p.onGround) {
@@ -306,6 +307,20 @@ export function drawProtagonist(
   ctx.fillStyle = 'rgba(40, 35, 45, 0.28)';
   ctx.fillRect(-5, -14, 3.5, 14);
 
+  // Tailored seams and tiny stitch marks add readable handcrafted detail at sprite scale.
+  ctx.strokeStyle = 'rgba(91, 70, 54, 0.62)';
+  ctx.lineWidth = 0.65;
+  ctx.beginPath();
+  ctx.moveTo(-2.6, -13);
+  ctx.lineTo(-2.6, -4.2);
+  ctx.moveTo(5.1, -11.5);
+  ctx.lineTo(5.1, -4.5);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(236, 214, 181, 0.82)';
+  for (let stitch = 0; stitch < 4; stitch++) {
+    ctx.fillRect(-1.6 + stitch * 1.1, -2.1, 0.45, 0.55);
+  }
+
   // Dark bronze/leather shoulder pauldron
   ctx.fillStyle = options.whiteFlash ? '#fff4e4' : '#3a343b';
   ctx.beginPath();
@@ -386,6 +401,16 @@ export function drawProtagonist(
   ctx.arc(0.2, -1.8, 4.6, Math.PI * 1.1, Math.PI * 1.85);
   ctx.stroke();
 
+  // Fine chestnut hair strands catch the lantern rim light.
+  ctx.strokeStyle = 'rgba(205, 139, 82, 0.58)';
+  ctx.lineWidth = 0.55;
+  ctx.beginPath();
+  ctx.moveTo(-3.4, -4.0);
+  ctx.quadraticCurveTo(-1.2, -6.2, 1.5, -5.0);
+  ctx.moveTo(-2.8, -2.4);
+  ctx.quadraticCurveTo(-0.4, -4.5, 2.8, -3.8);
+  ctx.stroke();
+
   ctx.restore(); // end head
 
   // --- Front Arm & Ornate Brass Lantern ---
@@ -438,6 +463,13 @@ export function drawProtagonist(
     ctx.fillRect(-1.7, 4.2, 3.4, 4.4);
     ctx.fillStyle = '#fffce0';
     ctx.fillRect(-0.8, 5.2, 1.6, 2.5);
+    // Glass reflection on the lantern's front pane.
+    ctx.strokeStyle = 'rgba(255, 250, 216, 0.9)';
+    ctx.lineWidth = 0.55;
+    ctx.beginPath();
+    ctx.moveTo(-2.0, 4.0);
+    ctx.lineTo(-2.0, 6.7);
+    ctx.stroke();
   }
 
   // Iron cage ribs & base
