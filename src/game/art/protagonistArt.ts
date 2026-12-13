@@ -150,7 +150,7 @@ export function drawProtagonist(
   ctx.save();
   ctx.translate(anchorX, anchorY);
   // Slightly larger on-screen silhouette; gameplay body and collision bounds are untouched.
-  ctx.scale(p.facing * p.scaleX * 1.11, p.scaleY * 1.11);
+  ctx.scale(p.facing * p.scaleX * 1.14, p.scaleY * 1.14);
 
   // Soft ground shadow when grounded
   if (p.onGround) {
@@ -202,7 +202,11 @@ export function drawProtagonist(
   const scarfDrop = anim === 'jump' ? 5 : anim === 'fall' ? -7 : 2;
   ctx.save();
   ctx.translate(0, bodyDropY);
-  ctx.fillStyle = options.whiteFlash ? '#fff3e0' : '#781920';
+  const scarfShade = ctx.createLinearGradient(-3, -30, scarfTrail, -18);
+  scarfShade.addColorStop(0, options.whiteFlash ? '#fff3e0' : '#642033');
+  scarfShade.addColorStop(0.55, options.whiteFlash ? '#fff3e0' : '#351522');
+  scarfShade.addColorStop(1, options.whiteFlash ? '#fff3e0' : '#1b1725');
+  ctx.fillStyle = scarfShade;
   ctx.beginPath();
   ctx.moveTo(-3, -29);
   ctx.quadraticCurveTo(
@@ -218,7 +222,7 @@ export function drawProtagonist(
   ctx.fill();
 
   // Lighter crimson scarf highlight ribbon
-  ctx.fillStyle = options.whiteFlash ? '#fff8eb' : '#ba2f37';
+  ctx.fillStyle = options.whiteFlash ? '#fff8eb' : '#96364e';
   ctx.beginPath();
   ctx.moveTo(-2, -29);
   ctx.quadraticCurveTo(
@@ -231,6 +235,48 @@ export function drawProtagonist(
   ctx.quadraticCurveTo(scarfTrail * 0.45, -27 + scarfWave * 1.2, -2, -26);
   ctx.closePath();
   ctx.fill();
+  // A fine antique-gold edge catches the lantern light along the torn scarf.
+  ctx.strokeStyle = options.whiteFlash ? 'rgba(255,255,255,0.9)' : 'rgba(201, 151, 91, 0.72)';
+  ctx.lineWidth = 0.48;
+  ctx.beginPath();
+  ctx.moveTo(-2.5, -28.4);
+  ctx.quadraticCurveTo(scarfTrail * 0.52, -30 + scarfWave * 1.8, scarfTrail - 2.8, -25 + scarfWave * 2.5 + scarfDrop * 0.7);
+  ctx.stroke();
+  ctx.restore();
+
+  // Weather-worn cloak tail, kept behind the legs and tunic so every movement stays layered.
+  ctx.save();
+  ctx.translate(0, bodyDropY);
+  const cloakTail = ctx.createLinearGradient(-13, -28, -3, -2);
+  cloakTail.addColorStop(0, options.whiteFlash ? '#fff7eb' : '#4a2435');
+  cloakTail.addColorStop(0.58, options.whiteFlash ? '#fff0e0' : '#2a1d2b');
+  cloakTail.addColorStop(1, options.whiteFlash ? '#f5e7d5' : '#111923');
+  ctx.fillStyle = cloakTail;
+  ctx.beginPath();
+  ctx.moveTo(-3.5, -28);
+  ctx.quadraticCurveTo(-9.5, -30, -11.2, -23);
+  ctx.lineTo(-13.5, -13);
+  ctx.quadraticCurveTo(-16.0, -6, -11.4, -1.8);
+  ctx.lineTo(-9.1, -4.0);
+  ctx.lineTo(-7.8, -1.2);
+  ctx.lineTo(-5.8, -5.0);
+  ctx.quadraticCurveTo(-8.4, -12.5, -5.2, -18.0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = options.whiteFlash ? 'rgba(255,255,255,0.8)' : 'rgba(153, 91, 91, 0.55)';
+  ctx.lineWidth = 0.65;
+  ctx.stroke();
+  // Three broken embroidered marks make the cloth feel old rather than freshly made.
+  ctx.strokeStyle = options.whiteFlash ? 'rgba(255,255,255,0.8)' : 'rgba(190, 135, 87, 0.58)';
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  ctx.moveTo(-8.8, -23.5);
+  ctx.quadraticCurveTo(-10.5, -18.5, -9.2, -15.6);
+  ctx.moveTo(-10.8, -12.7);
+  ctx.lineTo(-12.1, -8.2);
+  ctx.moveTo(-7.3, -10.2);
+  ctx.lineTo(-8.4, -6.7);
+  ctx.stroke();
   ctx.restore();
 
   // --- Front Leg & Boot ---
@@ -270,6 +316,34 @@ export function drawProtagonist(
   ctx.translate(0, -15 + bodyDropY);
   ctx.rotate(torsoLean);
 
+  // Hooded travel mantle behind the armor: deep plum cloth with a worn bronze seam.
+  const mantleGrad = ctx.createLinearGradient(-10, -16, 2, 3);
+  mantleGrad.addColorStop(0, options.whiteFlash ? '#fff5e6' : '#563043');
+  mantleGrad.addColorStop(0.55, options.whiteFlash ? '#fff0df' : '#302331');
+  mantleGrad.addColorStop(1, options.whiteFlash ? '#f3e4d4' : '#171b27');
+  ctx.fillStyle = mantleGrad;
+  ctx.beginPath();
+  ctx.moveTo(-4.7, -15.4);
+  ctx.quadraticCurveTo(-9.0, -14.8, -9.1, -9.2);
+  ctx.lineTo(-7.1, 1.8);
+  ctx.lineTo(-4.4, 0.7);
+  ctx.lineTo(-2.7, -5.8);
+  ctx.lineTo(2.6, -3.7);
+  ctx.lineTo(5.2, 1.0);
+  ctx.lineTo(6.8, -8.2);
+  ctx.quadraticCurveTo(5.6, -14.7, 2.8, -15.6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = options.whiteFlash ? 'rgba(255,255,255,0.82)' : 'rgba(170, 123, 84, 0.62)';
+  ctx.lineWidth = 0.65;
+  ctx.stroke();
+  // Small crescent-like stitched emblem at the mantle clasp.
+  ctx.strokeStyle = options.whiteFlash ? '#ffffff' : '#c39a62';
+  ctx.lineWidth = 0.55;
+  ctx.beginPath();
+  ctx.arc(0.2, -14.1, 1.65, -1.1, 1.65);
+  ctx.stroke();
+
   // Adventurer leather backpack
   ctx.fillStyle = options.whiteFlash ? '#fff2de' : '#4a3222';
   ctx.beginPath();
@@ -297,9 +371,9 @@ export function drawProtagonist(
 
   // Layered oatmeal field tunic: warm woven fabric with a shaded lower edge.
   const tunicGrad = ctx.createLinearGradient(-6, -15, 6, 1);
-  tunicGrad.addColorStop(0, options.whiteFlash ? '#fff8ed' : '#ead9bd');
-  tunicGrad.addColorStop(0.48, options.whiteFlash ? '#fff3e2' : '#cbb18f');
-  tunicGrad.addColorStop(1, options.whiteFlash ? '#f5e7d5' : '#806047');
+  tunicGrad.addColorStop(0, options.whiteFlash ? '#fff8ed' : '#aaa4a0');
+  tunicGrad.addColorStop(0.48, options.whiteFlash ? '#fff3e2' : '#747782');
+  tunicGrad.addColorStop(1, options.whiteFlash ? '#f5e7d5' : '#343747');
   ctx.fillStyle = tunicGrad;
   ctx.beginPath();
   ctx.roundRect(-5.5, -15, 11.5, 16, 3);
@@ -429,6 +503,18 @@ export function drawProtagonist(
   ctx.beginPath();
   ctx.ellipse(0.5, -13.5, 5.8, 3.6, -0.15, 0, Math.PI * 2);
   ctx.fill();
+  // Etched crescent and fine radial engraving on the antique pauldron.
+  ctx.strokeStyle = options.whiteFlash ? 'rgba(255,255,255,0.8)' : 'rgba(224, 184, 120, 0.68)';
+  ctx.lineWidth = 0.48;
+  ctx.beginPath();
+  ctx.arc(0.5, -13.55, 2.05, -1.25, 1.15);
+  ctx.moveTo(-2.2, -14.5);
+  ctx.quadraticCurveTo(0.2, -12.6, 2.5, -14.7);
+  ctx.moveTo(-1.8, -12.1);
+  ctx.lineTo(-2.8, -11.6);
+  ctx.moveTo(2.9, -12.1);
+  ctx.lineTo(3.7, -11.7);
+  ctx.stroke();
   ctx.strokeStyle = options.whiteFlash ? '#ffffff' : '#c18c4c';
   ctx.lineWidth = 0.95;
   ctx.stroke();
@@ -478,6 +564,37 @@ export function drawProtagonist(
   ctx.save();
   ctx.translate(0.9, -21.8);
   ctx.scale(1.08, 1.08);
+
+  // Deep hood framing the face; the face is still visible, but the brow falls into shadow.
+  const hoodGrad = ctx.createLinearGradient(-8, -16, 8, 4);
+  hoodGrad.addColorStop(0, options.whiteFlash ? '#fff8ed' : '#604052');
+  hoodGrad.addColorStop(0.48, options.whiteFlash ? '#fff0df' : '#281d2d');
+  hoodGrad.addColorStop(1, options.whiteFlash ? '#f5e7d5' : '#101723');
+  ctx.fillStyle = hoodGrad;
+  ctx.beginPath();
+  ctx.moveTo(-4.8, 3.0);
+  ctx.quadraticCurveTo(-8.4, -1.8, -7.6, -8.6);
+  ctx.quadraticCurveTo(-7.0, -15.4, -0.5, -16.5);
+  ctx.quadraticCurveTo(6.8, -16.4, 8.4, -9.2);
+  ctx.quadraticCurveTo(9.3, -3.7, 5.9, 3.2);
+  ctx.lineTo(4.8, -2.6);
+  ctx.quadraticCurveTo(7.1, -7.7, 4.7, -11.1);
+  ctx.quadraticCurveTo(0.0, -14.6, -3.8, -10.7);
+  ctx.quadraticCurveTo(-5.8, -7.3, -3.4, -2.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = options.whiteFlash ? 'rgba(255,255,255,0.85)' : 'rgba(183, 137, 99, 0.72)';
+  ctx.lineWidth = 0.65;
+  ctx.beginPath();
+  ctx.moveTo(-6.4, -6.1);
+  ctx.quadraticCurveTo(-7.0, -13.2, -0.6, -15.4);
+  ctx.quadraticCurveTo(6.0, -15.8, 7.2, -7.2);
+  ctx.stroke();
+  // Tiny thread glints, not a bright outline, keep the hood mysterious in the cave.
+  ctx.fillStyle = options.whiteFlash ? '#ffffff' : 'rgba(206, 157, 103, 0.72)';
+  ctx.fillRect(-5.9, -8.6, 0.55, 0.55);
+  ctx.fillRect(-5.1, -11.4, 0.45, 0.45);
+  ctx.fillRect(6.2, -9.2, 0.5, 0.5);
 
   // Warm auburn ponytail, layered so it reads clearly against the cave.
   const hairBounce = Math.sin(timeSec * 4.5 + p.walkDist * 0.2) * 1.4;
@@ -535,7 +652,7 @@ export function drawProtagonist(
   ctx.beginPath();
   ctx.ellipse(3.0, -1.05, 1.65, 0.95, -0.08, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = options.whiteFlash ? '#ffffff' : '#80502f';
+  ctx.fillStyle = options.whiteFlash ? '#ffffff' : '#b9823d';
   ctx.beginPath();
   ctx.arc(3.45, -1.05, 0.78, 0, Math.PI * 2);
   ctx.fill();
@@ -565,9 +682,9 @@ export function drawProtagonist(
 
   // Chestnut/auburn crown with dark silhouette and dimensional copper facets.
   const crownGrad = ctx.createLinearGradient(-4, -6, 4, 1);
-  crownGrad.addColorStop(0, options.whiteFlash ? '#fff9ef' : '#251411');
-  crownGrad.addColorStop(0.48, options.whiteFlash ? '#fff0dc' : '#62331f');
-  crownGrad.addColorStop(1, options.whiteFlash ? '#ffffff' : '#9c5a32');
+  crownGrad.addColorStop(0, options.whiteFlash ? '#fff9ef' : '#1b1319');
+  crownGrad.addColorStop(0.48, options.whiteFlash ? '#fff0dc' : '#4d2730');
+  crownGrad.addColorStop(1, options.whiteFlash ? '#ffffff' : '#a15e42');
   ctx.fillStyle = crownGrad;
   ctx.beginPath();
   ctx.moveTo(-4.5, 0.5);
@@ -608,6 +725,13 @@ export function drawProtagonist(
   ctx.stroke();
 
   // Fine freckles and a small ear detail add character without clutter.
+  // A restrained diagonal scar and weathered freckles give the heroine a lived-in face.
+  ctx.strokeStyle = options.whiteFlash ? '#ffffff' : 'rgba(111, 54, 47, 0.76)';
+  ctx.lineWidth = 0.48;
+  ctx.beginPath();
+  ctx.moveTo(4.7, 1.7);
+  ctx.lineTo(3.6, 3.5);
+  ctx.stroke();
   ctx.fillStyle = options.whiteFlash ? '#ffffff' : 'rgba(120, 65, 48, 0.62)';
   ctx.fillRect(2.2, 1.2, 0.42, 0.42);
   ctx.fillRect(2.9, 1.55, 0.38, 0.38);
@@ -690,6 +814,12 @@ export function drawProtagonist(
   ctx.lineTo(-0.8, 9.6);
   ctx.moveTo(0.8, 3.2);
   ctx.lineTo(0.8, 9.6);
+  ctx.stroke();
+  // Fine engraved crescent on the lantern's front plate and a second warm metal rim.
+  ctx.strokeStyle = options.whiteFlash ? '#ffffff' : 'rgba(239, 192, 111, 0.9)';
+  ctx.lineWidth = 0.48;
+  ctx.beginPath();
+  ctx.arc(0, 7.2, 1.1, -1.3, 1.3);
   ctx.stroke();
   ctx.fillStyle = options.whiteFlash ? '#fff8e9' : '#5b4431';
   ctx.fillRect(-3.2, 9.6, 6.4, 1.8);
