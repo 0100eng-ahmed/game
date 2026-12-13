@@ -2,7 +2,7 @@ name: Lantern Keeper - Lightweight Windows Portable (Tauri)
 
 on:
   push:
-    # Rebuild the lightweight Tauri portable after every character and world-art polish pass.
+    # Rebuild the lightweight Tauri portable after every verified Tauri branch update.
     branches:
       - main
   workflow_dispatch:
