@@ -629,6 +629,105 @@ function drawMushroom(
   ctx.fill();
 }
 
+
+function drawUndersideGem(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  palette: { edge: string; deep: string; mid: string; light: string; glint: string }
+): void {
+  // Small gemstone aura, baked into the static platform layer.
+  const aura = ctx.createRadialGradient(x, y + height * 0.46, 1, x, y + height * 0.46, height * 0.9);
+  aura.addColorStop(0, palette.light === '#8ef4ff' ? 'rgba(54, 212, 233, 0.24)' : 'rgba(163, 112, 255, 0.20)');
+  aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.ellipse(x, y + height * 0.45, width * 1.35, height * 0.78, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Dark cut edge makes the crystal read as a hard, faceted mineral.
+  ctx.fillStyle = palette.edge;
+  ctx.beginPath();
+  ctx.moveTo(x - width * 0.5, y);
+  ctx.lineTo(x - width * 0.38, y + height * 0.27);
+  ctx.lineTo(x, y + height);
+  ctx.lineTo(x + width * 0.42, y + height * 0.27);
+  ctx.lineTo(x + width * 0.5, y);
+  ctx.closePath();
+  ctx.fill();
+
+  // Main jewel body and two sharply separated facets.
+  ctx.fillStyle = palette.mid;
+  ctx.beginPath();
+  ctx.moveTo(x - width * 0.42, y + 1);
+  ctx.lineTo(x - width * 0.22, y + height * 0.25);
+  ctx.lineTo(x, y + height * 0.88);
+  ctx.lineTo(x + width * 0.02, y + 1);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = palette.deep;
+  ctx.beginPath();
+  ctx.moveTo(x + width * 0.02, y + 1);
+  ctx.lineTo(x, y + height * 0.88);
+  ctx.lineTo(x + width * 0.42, y + height * 0.27);
+  ctx.lineTo(x + width * 0.5, y);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = palette.light;
+  ctx.beginPath();
+  ctx.moveTo(x - width * 0.34, y + 1);
+  ctx.lineTo(x - width * 0.17, y + height * 0.23);
+  ctx.lineTo(x - width * 0.03, y + height * 0.39);
+  ctx.lineTo(x - width * 0.08, y + height * 0.04);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = palette.glint;
+  ctx.lineWidth = 0.75;
+  ctx.beginPath();
+  ctx.moveTo(x - width * 0.28, y + 2);
+  ctx.lineTo(x - width * 0.1, y + height * 0.34);
+  ctx.stroke();
+}
+
+function drawPlatformUndersideCrystals(
+  ctx: CanvasRenderingContext2D,
+  p: Platform,
+  cy: number
+): void {
+  // Decorative only: these shapes are drawn on the cached art layer and never
+  // participate in platform collision, movement, or jump calculations.
+  const seed = Math.floor(Math.abs(p.x * 13 + p.y * 7 + p.w * 3));
+  if (p.w < 92 || p.h > 28 || cy + p.h > WORLD_H - 34 || seed % 3 === 1) return;
+
+  const center = p.x + 25 + hash01(seed, 41) * Math.max(1, p.w - 50);
+  const palettes = [
+    { edge: '#073549', deep: '#08728d', mid: '#159eb5', light: '#8ef4ff', glint: 'rgba(223, 255, 255, 0.92)' },
+    { edge: '#281d49', deep: '#543b8a', mid: '#8561c4', light: '#d5b2ff', glint: 'rgba(246, 229, 255, 0.92)' },
+    { edge: '#4a2b1b', deep: '#8e4928', mid: '#c27639', light: '#ffd18a', glint: 'rgba(255, 240, 197, 0.92)' },
+  ] as const;
+  const palette = palettes[seed % palettes.length];
+
+  const offsets = [-13, 0, 14];
+  for (let i = 0; i < offsets.length; i++) {
+    const x = center + offsets[i];
+    const h = 9 + hash01(seed + i * 11, 73) * 12;
+    const w = 5.5 + hash01(seed + i * 17, 97) * 3.5;
+    drawUndersideGem(ctx, x, cy + p.h - 0.5, w, h, palette);
+  }
+
+  // A few tiny mineral chips tie the hanging gems into the stone.
+  ctx.fillStyle = palette.glint;
+  ctx.globalAlpha = 0.48;
+  ctx.fillRect(center - 18, cy + p.h + 1, 1.2, 2.2);
+  ctx.fillRect(center + 18, cy + p.h + 2, 1, 1.8);
+  ctx.globalAlpha = 1;
+}
+
 function buildPlatformLayerCanvas(platforms: readonly Platform[]): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = WORLD_W * CANVAS_SCALE;
@@ -764,6 +863,9 @@ function buildPlatformLayerCanvas(platforms: readonly Platform[]): HTMLCanvasEle
     ctx.fillStyle = 'rgba(0, 0, 8, 0.45)';
     ctx.fillRect(p.x, cy, 2, p.h);
     ctx.fillRect(p.x + p.w - 2, cy, 2, p.h);
+
+    // Jewelled mineral formations hang below selected ledges for a richer cave silhouette.
+    drawPlatformUndersideCrystals(ctx, p, cy);
   }
   return c;
 }
@@ -916,7 +1018,7 @@ export function drawAtmosphericLighting(
   }
 
   // Fast pre-baked darkness vignette + 4 solid edge rectangles (zero per-frame radial gradients)
-  const outerShadowAlpha = options.isSurvival ? 0.72 : 0.54;
+  const outerShadowAlpha = options.isSurvival ? 0.79 : 0.64;
   const x1 = cx - flickerR;
   const y1 = cy - flickerR;
   const boxSize = flickerR * 2;
@@ -925,7 +1027,7 @@ export function drawAtmosphericLighting(
   ctx.globalAlpha = outerShadowAlpha;
   ctx.drawImage(getDarknessMask(), x1, y1, boxSize, boxSize);
 
-  ctx.fillStyle = 'rgb(6, 12, 26)';
+  ctx.fillStyle = 'rgb(3, 6, 15)';
   // Top band
   if (y1 > -20) ctx.fillRect(-40, -40, WORLD_W + 80, y1 + 40);
   // Bottom band
