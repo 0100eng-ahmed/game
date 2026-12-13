@@ -90,6 +90,16 @@ export function drawCaveBat(
     ctx.closePath();
     ctx.fill();
 
+    // Thin translucent membrane striations and warmer edge tint.
+    ctx.strokeStyle = e.frozen ? 'rgba(180, 204, 226, 0.26)' : 'rgba(214, 105, 91, 0.34)';
+    ctx.lineWidth = 0.65;
+    ctx.beginPath();
+    ctx.moveTo(4, 1);
+    ctx.quadraticCurveTo(10, midY + 1, 17, tipY + 2);
+    ctx.moveTo(5, 2);
+    ctx.quadraticCurveTo(9, 5, 12, 6);
+    ctx.stroke();
+
     // Ribbed wing bones
     ctx.strokeStyle = wingBone;
     ctx.lineWidth = 1.5;
@@ -114,6 +124,18 @@ export function drawCaveBat(
   ctx.beginPath();
   ctx.ellipse(0.5, 0.5, 3.2, 4.5, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  // Subtle layered fur strokes catch the cool cavern rim light.
+  ctx.strokeStyle = e.frozen ? 'rgba(211, 221, 238, 0.38)' : 'rgba(173, 143, 151, 0.32)';
+  ctx.lineWidth = 0.65;
+  ctx.beginPath();
+  ctx.moveTo(-3.1, -1.8);
+  ctx.lineTo(-1.8, 0.1);
+  ctx.moveTo(0.2, -3.2);
+  ctx.lineTo(1.4, -1.1);
+  ctx.moveTo(2.0, 0.2);
+  ctx.lineTo(2.7, 2.2);
+  ctx.stroke();
 
   // Pointed tufted bat ears
   for (const side of [-1, 1]) {
@@ -318,6 +340,21 @@ export function drawCaveSpider(
   ctx.lineTo(-5.8, -13);
   ctx.closePath();
   ctx.fill();
+
+  // Tiny wet chitin highlights and mottled carapace specks.
+  ctx.fillStyle = e.frozen ? 'rgba(218, 229, 245, 0.28)' : 'rgba(192, 151, 167, 0.30)';
+  for (let i = 0; i < 5; i++) {
+    const sx = -10 + i * 2.1;
+    const sy = -16 + (i % 2) * 2.3;
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, 0.65, 0.45, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = e.frozen ? 'rgba(212, 228, 248, 0.34)' : 'rgba(161, 117, 139, 0.42)';
+  ctx.lineWidth = 0.75;
+  ctx.beginPath();
+  ctx.arc(-5.5, -12.2, 6.8, Math.PI * 1.12, Math.PI * 1.78);
+  ctx.stroke();
 
   // Armored cephalothorax (front)
   ctx.fillStyle = chitin;
