@@ -1,14 +1,15 @@
 name: Lantern Keeper - Windows Portable Builds
 
 on:
+  # A push to main builds both the original and enhanced versions.
+  # Enhanced-only updates can be packaged on demand with workflow_dispatch.
   push:
     branches:
       - main
-      - visual-overhaul/lantern-keeper-cinematic
   workflow_dispatch:
     inputs:
       build_original:
-        description: Build the untouched original game from main
+        description: Build the original version from main
         required: true
         type: boolean
         default: true
@@ -19,99 +20,157 @@ on:
         default: true
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: lantern-keeper-windows-portable
+  cancel-in-progress: true
 
 jobs:
-  original:
-    name: "1 - Original game (main) / Windows EXE"
-    if: github.event_name == 'push' || inputs.build_original
+  build-and-release:
+    name: Build, verify, and publish both Windows portable versions
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
-      - name: Checkout original source
+      - name: Checkout original game (main)
+        if: github.event_name == 'push' || inputs.build_original
         uses: actions/checkout@v4
         with:
           ref: main
+          path: source/original
 
-      - name: Set up Node.js 24
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-
-      - name: TypeScript validation
-        run: npm run lint
-
-      - name: Build Windows portable executable
-        shell: pwsh
-        run: |
-          $env:ELECTRON_BUILD = "true"
-          npm run build
-          npx electron-builder --win portable --x64
-
-      - name: Create ZIP containing the portable EXE
-        shell: pwsh
-        run: |
-          $exe = Get-ChildItem -Path release -Filter '*.exe' -File | Select-Object -First 1
-          if (-not $exe) { throw 'electron-builder did not produce a portable EXE.' }
-          $zip = Join-Path $PWD 'release/Lantern-Keeper-Original-Windows-Portable.zip'
-          Compress-Archive -Path $exe.FullName -DestinationPath $zip -Force
-          Get-Item $exe.FullName, $zip | Select-Object Name, Length
-
-      - name: Upload original EXE and ZIP
-        uses: actions/upload-artifact@v4
-        with:
-          name: Lantern-Keeper-Original-Windows-Portable
-          path: |
-            release/*.exe
-            release/Lantern-Keeper-Original-Windows-Portable.zip
-          if-no-files-found: error
-          retention-days: 30
-
-  enhanced:
-    name: "2 - Enhanced game (visual overhaul) / Windows EXE"
-    if: github.event_name == 'push' || inputs.build_enhanced
-    runs-on: windows-latest
-    steps:
-      - name: Checkout enhanced visual-overhaul source
+      - name: Checkout enhanced game
+        if: github.event_name == 'push' || inputs.build_enhanced
         uses: actions/checkout@v4
         with:
           ref: visual-overhaul/lantern-keeper-cinematic
+          path: source/enhanced
 
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
         with:
           node-version: 24
 
-      - name: Install dependencies
+      - name: Install original dependencies
+        if: github.event_name == 'push' || inputs.build_original
+        working-directory: source/original
         run: npm install --no-audit --no-fund
 
-      - name: TypeScript validation
+      - name: Validate original TypeScript
+        if: github.event_name == 'push' || inputs.build_original
+        working-directory: source/original
         run: npm run lint
 
-      - name: Build Windows portable executable
+      - name: Build original Windows portable EXE
+        if: github.event_name == 'push' || inputs.build_original
+        working-directory: source/original
         shell: pwsh
         run: |
-          $env:ELECTRON_BUILD = "true"
+          $ErrorActionPreference = 'Stop'
+          $env:ELECTRON_BUILD = 'true'
           npm run build
-          npx electron-builder --win portable --x64
+          npx electron-builder --win portable --x64 --publish never
 
-      - name: Create ZIP containing the portable EXE
+      - name: Stage original EXE and ZIP
+        if: github.event_name == 'push' || inputs.build_original
+        working-directory: source/original
         shell: pwsh
         run: |
-          $exe = Get-ChildItem -Path release -Filter '*.exe' -File | Select-Object -First 1
-          if (-not $exe) { throw 'electron-builder did not produce a portable EXE.' }
-          $zip = Join-Path $PWD 'release/Lantern-Keeper-Enhanced-Windows-Portable.zip'
-          Compress-Archive -Path $exe.FullName -DestinationPath $zip -Force
-          Get-Item $exe.FullName, $zip | Select-Object Name, Length
+          $ErrorActionPreference = 'Stop'
+          $publish = Join-Path $env:GITHUB_WORKSPACE 'publish'
+          New-Item -ItemType Directory -Force -Path $publish | Out-Null
+          $exe = Get-ChildItem -Path 'release' -Filter 'Lantern-Keeper-*-Windows-Portable.exe' -File | Select-Object -First 1
+          if (-not $exe) { throw 'Original portable EXE was not generated.' }
+          $exeOut = Join-Path $publish 'Lantern-Keeper-Original.exe'
+          Copy-Item -LiteralPath $exe.FullName -Destination $exeOut -Force
+          $zipOut = Join-Path $publish 'Lantern-Keeper-Original-Windows-Portable.zip'
+          Compress-Archive -LiteralPath $exeOut -DestinationPath $zipOut -Force
+          if ((Get-Item $exeOut).Length -lt 50000000) { throw 'Original EXE is unexpectedly small.' }
 
-      - name: Upload enhanced EXE and ZIP
-        uses: actions/upload-artifact@v4
+      - name: Install enhanced dependencies
+        if: github.event_name == 'push' || inputs.build_enhanced
+        working-directory: source/enhanced
+        run: npm install --no-audit --no-fund
+
+      - name: Validate enhanced TypeScript
+        if: github.event_name == 'push' || inputs.build_enhanced
+        working-directory: source/enhanced
+        run: npm run lint
+
+      - name: Build enhanced Windows portable EXE
+        if: github.event_name == 'push' || inputs.build_enhanced
+        working-directory: source/enhanced
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:ELECTRON_BUILD = 'true'
+          npm run build
+          npx electron-builder --win portable --x64 --publish never
+
+      - name: Stage enhanced EXE and ZIP
+        if: github.event_name == 'push' || inputs.build_enhanced
+        working-directory: source/enhanced
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $publish = Join-Path $env:GITHUB_WORKSPACE 'publish'
+          New-Item -ItemType Directory -Force -Path $publish | Out-Null
+          $exe = Get-ChildItem -Path 'release' -Filter 'Lantern-Keeper-*-Windows-Portable.exe' -File | Select-Object -First 1
+          if (-not $exe) { throw 'Enhanced portable EXE was not generated.' }
+          $exeOut = Join-Path $publish 'Lantern-Keeper-Enhanced.exe'
+          Copy-Item -LiteralPath $exe.FullName -Destination $exeOut -Force
+          $zipOut = Join-Path $publish 'Lantern-Keeper-Enhanced-Windows-Portable.zip'
+          Compress-Archive -LiteralPath $exeOut -DestinationPath $zipOut -Force
+          if ((Get-Item $exeOut).Length -lt 50000000) { throw 'Enhanced EXE is unexpectedly small.' }
+
+      - name: Verify EXE files and ZIP archives
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $publish = Join-Path $env:GITHUB_WORKSPACE 'publish'
+          $checks = @(
+            @{ Exe = 'Lantern-Keeper-Original.exe'; Zip = 'Lantern-Keeper-Original-Windows-Portable.zip' },
+            @{ Exe = 'Lantern-Keeper-Enhanced.exe'; Zip = 'Lantern-Keeper-Enhanced-Windows-Portable.zip' }
+          )
+          foreach ($check in $checks) {
+            $exePath = Join-Path $publish $check.Exe
+            $zipPath = Join-Path $publish $check.Zip
+            if (-not (Test-Path $exePath)) { continue }
+            if (-not (Test-Path $zipPath)) { throw "ZIP missing: $($check.Zip)" }
+            $archive = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
+            try {
+              if ($archive.Entries.Count -ne 1) { throw "Unexpected ZIP contents: $($check.Zip)" }
+              $exeInfo = Get-Item $exePath
+              if ($archive.Entries[0].Length -ne $exeInfo.Length) { throw "ZIP size mismatch: $($check.Zip)" }
+            } finally {
+              $archive.Dispose()
+            }
+            Write-Output "$($check.Exe): $((Get-FileHash $exePath -Algorithm SHA256).Hash)"
+            Write-Output "$($check.Zip): $((Get-FileHash $zipPath -Algorithm SHA256).Hash)"
+          }
+          $files = Get-ChildItem $publish -File
+          if ($files.Count -eq 0) { throw 'No Windows release files were staged.' }
+          $files | Select-Object Name, Length | Format-Table -AutoSize
+
+      - name: Publish Windows downloads to GitHub Releases
+        uses: softprops/action-gh-release@v2
         with:
-          name: Lantern-Keeper-Enhanced-Windows-Portable
-          path: |
-            release/*.exe
-            release/Lantern-Keeper-Enhanced-Windows-Portable.zip
-          if-no-files-found: error
-          retention-days: 30
+          tag_name: windows-portable-latest
+          name: Lantern Keeper - Windows Portable (Latest)
+          target_commitish: main
+          draft: false
+          prerelease: false
+          make_latest: true
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: publish/*
+          body: |
+            Windows x64 portable builds of Lantern Keeper.
+
+            - **Lantern-Keeper-Original.exe** — original game from `main`.
+            - **Lantern-Keeper-Enhanced.exe** — enhanced visuals from `visual-overhaul/lantern-keeper-cinematic`.
+            - Each version also has a ZIP containing its EXE.
+
+            Extract the ZIP if downloaded, then double-click the EXE. No separate Node.js installation is required.
+            These builds are unsigned; Windows SmartScreen may show an unknown-publisher warning.
