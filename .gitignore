@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Rust/Tauri build output
+src-tauri/target/
