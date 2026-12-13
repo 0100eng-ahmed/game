@@ -62,6 +62,9 @@
     },
     "portable": {
       "artifactName": "Lantern-Keeper-${version}-Windows-Portable.${ext}"
-    }
+    },
+    "electronLanguages": [
+      "en-US"
+    ]
   }
 }
