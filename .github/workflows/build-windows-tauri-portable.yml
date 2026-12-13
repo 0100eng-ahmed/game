@@ -2,7 +2,7 @@ name: Lantern Keeper - Lightweight Windows Portable (Tauri)
 
 on:
   push:
-    # The lightweight build checks out tauri-portable/lantern-keeper-40mb; use workflow_dispatch after art-only commits there.
+    # Rebuild the lightweight Tauri portable after every character and world-art polish pass.
     branches:
       - main
   workflow_dispatch:
