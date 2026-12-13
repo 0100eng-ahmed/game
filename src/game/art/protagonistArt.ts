@@ -150,7 +150,7 @@ export function drawProtagonist(
   ctx.save();
   ctx.translate(anchorX, anchorY);
   // Slightly larger on-screen silhouette; gameplay body and collision bounds are untouched.
-  ctx.scale(p.facing * p.scaleX * 1.08, p.scaleY * 1.08);
+  ctx.scale(p.facing * p.scaleX * 1.11, p.scaleY * 1.11);
 
   // Soft ground shadow when grounded
   if (p.onGround) {
@@ -295,20 +295,104 @@ export function drawProtagonist(
   ctx.arc(-7 + backArmAngle * 0.4, -2.5, 2.0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Cream/stone adventurer tunic
-  ctx.fillStyle = options.whiteFlash ? '#fff7eb' : '#cfc5b4';
+  // Layered oatmeal field tunic: warm woven fabric with a shaded lower edge.
+  const tunicGrad = ctx.createLinearGradient(-6, -15, 6, 1);
+  tunicGrad.addColorStop(0, options.whiteFlash ? '#fff8ed' : '#ead9bd');
+  tunicGrad.addColorStop(0.48, options.whiteFlash ? '#fff3e2' : '#cbb18f');
+  tunicGrad.addColorStop(1, options.whiteFlash ? '#f5e7d5' : '#806047');
+  ctx.fillStyle = tunicGrad;
   ctx.beginPath();
   ctx.roundRect(-5.5, -15, 11.5, 16, 3);
   ctx.fill();
-  // Warm lantern rim on front chest
-  ctx.fillStyle = 'rgba(255, 198, 108, 0.32)';
-  ctx.fillRect(2.5, -14, 3, 13);
-  // Tunic shadow fold
-  ctx.fillStyle = 'rgba(40, 35, 45, 0.28)';
-  ctx.fillRect(-5, -14, 3.5, 14);
+  ctx.strokeStyle = options.whiteFlash ? 'rgba(255,255,255,0.8)' : 'rgba(61, 40, 29, 0.72)';
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
 
-  // Tailored seams and tiny stitch marks add readable handcrafted detail at sprite scale.
-  ctx.strokeStyle = 'rgba(91, 70, 54, 0.62)';
+  // Dark leather side panels give the coat a stronger, tailored adventurer silhouette.
+  const leatherPanel = options.whiteFlash ? '#fff1df' : '#493024';
+  ctx.fillStyle = leatherPanel;
+  ctx.beginPath();
+  ctx.moveTo(-5.2, -14.1);
+  ctx.lineTo(-3.8, -14.8);
+  ctx.lineTo(-2.4, -10.3);
+  ctx.lineTo(-3.5, -3.2);
+  ctx.lineTo(-5.4, -1.2);
+  ctx.lineTo(-6.0, -5.0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(4.9, -14.2);
+  ctx.lineTo(5.8, -12.5);
+  ctx.lineTo(5.8, -4.2);
+  ctx.lineTo(4.5, -1.1);
+  ctx.lineTo(3.4, -7.7);
+  ctx.closePath();
+  ctx.fill();
+
+  // Folded lapels frame the chest without exposing the undershirt.
+  ctx.fillStyle = options.whiteFlash ? '#fff7ec' : '#72503a';
+  ctx.beginPath();
+  ctx.moveTo(-5.0, -15.0);
+  ctx.lineTo(-1.6, -13.2);
+  ctx.lineTo(-2.7, -8.5);
+  ctx.lineTo(-5.2, -11.0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(4.8, -15.0);
+  ctx.lineTo(1.5, -13.0);
+  ctx.lineTo(2.4, -8.5);
+  ctx.lineTo(5.1, -10.8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = options.whiteFlash ? 'rgba(255,255,255,0.85)' : 'rgba(190, 139, 86, 0.78)';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(-4.2, -13.9);
+  ctx.lineTo(-2.9, -9.1);
+  ctx.moveTo(4.1, -13.9);
+  ctx.lineTo(2.8, -9.1);
+  ctx.stroke();
+
+  // Cross-body leather harness with a bright brass clasp and a small blue-green stone.
+  ctx.strokeStyle = options.whiteFlash ? '#fff6e9' : '#2c1b16';
+  ctx.lineWidth = 3.0;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-3.7, -13.0);
+  ctx.lineTo(3.7, -4.3);
+  ctx.stroke();
+  ctx.strokeStyle = options.whiteFlash ? '#fffaf1' : '#a87843';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(-3.8, -13.4);
+  ctx.lineTo(3.5, -4.6);
+  ctx.stroke();
+  ctx.fillStyle = options.whiteFlash ? '#fff3dc' : '#d9a84e';
+  ctx.fillRect(-0.1, -9.0, 2.7, 2.7);
+  ctx.fillStyle = options.whiteFlash ? '#ffffff' : '#3bc1c6';
+  ctx.beginPath();
+  ctx.moveTo(1.25, -8.8);
+  ctx.lineTo(2.15, -7.5);
+  ctx.lineTo(1.25, -6.5);
+  ctx.lineTo(0.35, -7.5);
+  ctx.closePath();
+  ctx.fill();
+
+  // Warm lantern rim and structured cloth folds.
+  ctx.fillStyle = 'rgba(255, 190, 94, 0.28)';
+  ctx.fillRect(2.9, -13.2, 1.6, 7.5);
+  ctx.strokeStyle = options.whiteFlash ? 'rgba(255,255,255,0.8)' : 'rgba(67, 43, 32, 0.62)';
+  ctx.lineWidth = 0.65;
+  ctx.beginPath();
+  ctx.moveTo(-1.4, -12.1);
+  ctx.quadraticCurveTo(-0.4, -8.0, -1.8, -3.4);
+  ctx.moveTo(2.2, -4.0);
+  ctx.quadraticCurveTo(3.2, -7.0, 2.5, -10.8);
+  ctx.stroke();
+
+  // Tailored seams and visible hand stitching.
+  ctx.strokeStyle = options.whiteFlash ? 'rgba(255,255,255,0.9)' : 'rgba(65, 39, 27, 0.78)';
   ctx.lineWidth = 0.65;
   ctx.beginPath();
   ctx.moveTo(-2.6, -13);
@@ -316,28 +400,70 @@ export function drawProtagonist(
   ctx.moveTo(5.1, -11.5);
   ctx.lineTo(5.1, -4.5);
   ctx.stroke();
-  ctx.fillStyle = 'rgba(236, 214, 181, 0.82)';
-  for (let stitch = 0; stitch < 4; stitch++) {
-    ctx.fillRect(-1.6 + stitch * 1.1, -2.1, 0.45, 0.55);
+  ctx.fillStyle = options.whiteFlash ? '#ffffff' : '#e3c69b';
+  for (let stitch = 0; stitch < 5; stitch++) {
+    ctx.fillRect(-1.8 + stitch * 1.0, -2.0, 0.45, 0.65);
   }
 
+  // Small brass rivets and a stitched utility pocket.
+  ctx.fillStyle = options.whiteFlash ? '#fff7e9' : '#d6a451';
+  for (const rivet of [-4.2, 4.2]) {
+    ctx.beginPath();
+    ctx.arc(rivet, -5.0, 0.65, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = options.whiteFlash ? '#fff3df' : '#67432b';
+  ctx.beginPath();
+  ctx.roundRect(-4.7, -1.0, 3.0, 2.3, 0.55);
+  ctx.fill();
+  ctx.strokeStyle = options.whiteFlash ? '#ffffff' : '#b98a50';
+  ctx.lineWidth = 0.55;
+  ctx.strokeRect(-4.4, -0.7, 2.4, 1.6);
+
   // Dark bronze/leather shoulder pauldron
-  ctx.fillStyle = options.whiteFlash ? '#fff4e4' : '#3a343b';
+  const pauldronGrad = ctx.createLinearGradient(-5, -17, 5, -10);
+  pauldronGrad.addColorStop(0, options.whiteFlash ? '#fff8eb' : '#9a7047');
+  pauldronGrad.addColorStop(0.42, options.whiteFlash ? '#fff0dc' : '#51404a');
+  pauldronGrad.addColorStop(1, options.whiteFlash ? '#fff9f0' : '#211f2b');
+  ctx.fillStyle = pauldronGrad;
   ctx.beginPath();
   ctx.ellipse(0.5, -13.5, 5.8, 3.6, -0.15, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#756658';
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = options.whiteFlash ? '#ffffff' : '#c18c4c';
+  ctx.lineWidth = 0.95;
   ctx.stroke();
+  ctx.strokeStyle = options.whiteFlash ? 'rgba(255,255,255,0.8)' : 'rgba(226, 190, 126, 0.58)';
+  ctx.lineWidth = 0.55;
+  ctx.beginPath();
+  ctx.arc(0.5, -13.7, 4.6, Math.PI * 1.1, Math.PI * 1.85);
+  ctx.stroke();
+  ctx.fillStyle = options.whiteFlash ? '#ffffff' : '#d9b06a';
+  ctx.beginPath();
+  ctx.arc(4.5, -13.8, 0.65, 0, Math.PI * 2);
+  ctx.fill();
 
   // Leather utility belt + brass buckle + side pouch
-  ctx.fillStyle = '#382216';
+  const beltGrad = ctx.createLinearGradient(0, -4, 0, 0);
+  beltGrad.addColorStop(0, options.whiteFlash ? '#fff4e4' : '#765034');
+  beltGrad.addColorStop(1, options.whiteFlash ? '#fffaf0' : '#271812');
+  ctx.fillStyle = beltGrad;
   ctx.fillRect(-6, -3.5, 12.5, 3.2);
-  ctx.fillStyle = '#d49a3a';
-  ctx.fillRect(1.2, -3.5, 3.2, 3.2);
-  ctx.fillStyle = '#523421';
+  ctx.fillStyle = options.whiteFlash ? '#fff9ee' : '#d9a64c';
+  ctx.fillRect(1.0, -3.8, 3.5, 3.6);
+  ctx.strokeStyle = options.whiteFlash ? '#ffffff' : '#f2d48d';
+  ctx.lineWidth = 0.65;
+  ctx.strokeRect(1.45, -3.25, 2.55, 2.55);
+  ctx.fillStyle = options.whiteFlash ? '#fff3df' : '#523421';
   ctx.beginPath();
   ctx.roundRect(-5, -2.5, 4.2, 4.5, 1);
+  ctx.fill();
+  ctx.fillStyle = options.whiteFlash ? '#ffffff' : '#a97743';
+  ctx.beginPath();
+  ctx.moveTo(-5, -2.5);
+  ctx.lineTo(-0.8, -2.5);
+  ctx.lineTo(-1.3, -0.8);
+  ctx.lineTo(-4.7, -0.8);
+  ctx.closePath();
   ctx.fill();
 
   // Crimson collar scarf wrap
@@ -351,72 +477,151 @@ export function drawProtagonist(
   // --- Head, Hair, Face & Ponytail ---
   ctx.save();
   ctx.translate(0.9, -21.8);
+  ctx.scale(1.08, 1.08);
 
-  // Messy flowing ponytail
+  // Warm auburn ponytail, layered so it reads clearly against the cave.
   const hairBounce = Math.sin(timeSec * 4.5 + p.walkDist * 0.2) * 1.4;
-  ctx.fillStyle = options.whiteFlash ? '#fff4e6' : '#4a2a18';
+  const ponyGrad = ctx.createLinearGradient(-13, -2, -4, 7);
+  ponyGrad.addColorStop(0, options.whiteFlash ? '#fff8ed' : '#2a1715');
+  ponyGrad.addColorStop(0.55, options.whiteFlash ? '#fff1dc' : '#6c351f');
+  ponyGrad.addColorStop(1, options.whiteFlash ? '#ffffff' : '#ad6539');
+  ctx.fillStyle = ponyGrad;
   ctx.beginPath();
   ctx.moveTo(-4.0, -1.5);
   ctx.quadraticCurveTo(-11.5, -2.5 + hairBounce * 0.5, -13.0, 4.5 + hairBounce);
-  ctx.quadraticCurveTo(-8.5, 5.8 + hairBounce, -4.5, 2.2);
+  ctx.quadraticCurveTo(-10.3, 8.0 + hairBounce, -6.1, 6.2 + hairBounce);
+  ctx.quadraticCurveTo(-4.7, 4.6, -4.5, 2.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = options.whiteFlash ? '#ffffff' : 'rgba(28, 14, 12, 0.9)';
+  ctx.lineWidth = 0.75;
+  ctx.stroke();
+
+  // A few curved copper strands give the tied hair volume and texture.
+  ctx.strokeStyle = options.whiteFlash ? 'rgba(255,255,255,0.75)' : 'rgba(205, 132, 75, 0.72)';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(-6.0, 0.4);
+  ctx.quadraticCurveTo(-10.4, 2.2 + hairBounce, -10.8, 5.8 + hairBounce);
+  ctx.moveTo(-5.4, 1.0);
+  ctx.quadraticCurveTo(-8.6, 4.2 + hairBounce, -8.5, 6.5 + hairBounce);
+  ctx.stroke();
+
+  // Neck and mature adventurer face with a crisp warm contour.
+  const skinGrad = ctx.createLinearGradient(-3.5, -4.5, 5.8, 5.5);
+  skinGrad.addColorStop(0, options.whiteFlash ? '#ffffff' : '#f6d3b4');
+  skinGrad.addColorStop(0.58, options.whiteFlash ? '#fff7ed' : '#e5ad89');
+  skinGrad.addColorStop(1, options.whiteFlash ? '#fff0e0' : '#a9664d');
+  ctx.fillStyle = skinGrad;
+  ctx.beginPath();
+  ctx.ellipse(0.9, 0.25, 5.1, 5.8, -0.04, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = options.whiteFlash ? 'rgba(255,255,255,0.85)' : 'rgba(96, 48, 38, 0.86)';
+  ctx.lineWidth = 0.75;
+  ctx.stroke();
+
+  // Light catches the forehead, cheekbone and nose; the shadow keeps the profile defined.
+  ctx.fillStyle = 'rgba(255, 229, 196, 0.55)';
+  ctx.beginPath();
+  ctx.ellipse(2.3, -1.4, 2.0, 2.5, 0.18, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(171, 83, 69, 0.22)';
+  ctx.beginPath();
+  ctx.ellipse(3.1, 2.0, 1.7, 1.2, -0.15, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Clearly visible eye: ivory sclera, chestnut iris, dark pupil and catchlight.
+  ctx.fillStyle = options.whiteFlash ? '#ffffff' : '#fff1dc';
+  ctx.beginPath();
+  ctx.ellipse(3.0, -1.05, 1.65, 0.95, -0.08, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = options.whiteFlash ? '#ffffff' : '#80502f';
+  ctx.beginPath();
+  ctx.arc(3.45, -1.05, 0.78, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = options.whiteFlash ? '#ffffff' : '#1b1416';
+  ctx.beginPath();
+  ctx.arc(3.63, -1.08, 0.43, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(3.25, -1.48, 0.52, 0.42);
+  ctx.strokeStyle = options.whiteFlash ? '#ffffff' : '#3a2119';
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(1.45, -2.25);
+  ctx.quadraticCurveTo(3.0, -3.0, 4.7, -2.0);
+  ctx.stroke();
+
+  // Nose bridge and a restrained, determined mouth line.
+  ctx.strokeStyle = options.whiteFlash ? '#ffffff' : 'rgba(125, 67, 53, 0.82)';
+  ctx.lineWidth = 0.65;
+  ctx.beginPath();
+  ctx.moveTo(4.9, -0.25);
+  ctx.lineTo(5.45, 0.75);
+  ctx.lineTo(4.8, 1.1);
+  ctx.moveTo(2.9, 3.25);
+  ctx.quadraticCurveTo(4.0, 3.55, 4.9, 3.05);
+  ctx.stroke();
+
+  // Chestnut/auburn crown with dark silhouette and dimensional copper facets.
+  const crownGrad = ctx.createLinearGradient(-4, -6, 4, 1);
+  crownGrad.addColorStop(0, options.whiteFlash ? '#fff9ef' : '#251411');
+  crownGrad.addColorStop(0.48, options.whiteFlash ? '#fff0dc' : '#62331f');
+  crownGrad.addColorStop(1, options.whiteFlash ? '#ffffff' : '#9c5a32');
+  ctx.fillStyle = crownGrad;
+  ctx.beginPath();
+  ctx.moveTo(-4.5, 1.2);
+  ctx.quadraticCurveTo(-7.2, -3.8, -2.6, -6.1);
+  ctx.quadraticCurveTo(2.2, -8.2, 5.1, -3.6);
+  ctx.quadraticCurveTo(5.8, -1.9, 5.1, -0.6);
+  ctx.quadraticCurveTo(4.2, -3.4, 2.1, -3.7);
+  ctx.quadraticCurveTo(0.0, -4.4, -1.5, -2.0);
+  ctx.lineTo(-3.0, 2.1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = options.whiteFlash ? '#ffffff' : '#21110e';
+  ctx.lineWidth = 0.85;
+  ctx.stroke();
+
+  // Side-swept fringe frames the brow but leaves the eye and cheek open.
+  ctx.fillStyle = options.whiteFlash ? '#fff6e8' : '#482419';
+  ctx.beginPath();
+  ctx.moveTo(-3.9, -4.0);
+  ctx.quadraticCurveTo(-1.3, -6.5, 1.2, -5.1);
+  ctx.quadraticCurveTo(2.4, -4.6, 2.2, -3.0);
+  ctx.quadraticCurveTo(0.1, -3.6, -1.0, -1.1);
+  ctx.lineTo(-2.2, 0.1);
+  ctx.quadraticCurveTo(-3.0, -2.0, -3.9, -4.0);
   ctx.closePath();
   ctx.fill();
 
-  // Mature adventurer face profile
-  ctx.fillStyle = options.whiteFlash ? '#ffffff' : '#ebbca0';
+  // Distinct copper edge highlights make the hairstyle readable at actual game scale.
+  ctx.strokeStyle = options.whiteFlash ? 'rgba(255,255,255,0.85)' : 'rgba(221, 151, 91, 0.88)';
+  ctx.lineWidth = 0.75;
   ctx.beginPath();
-  ctx.ellipse(0.7, 0, 4.5, 5.0, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // Subtle warm lantern highlight on cheek & chin
-  ctx.fillStyle = 'rgba(255, 210, 150, 0.42)';
-  ctx.beginPath();
-  ctx.ellipse(3.0, 0.8, 1.9, 3.0, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Expressive determined eye + brow
-  ctx.fillStyle = '#1b1318';
-  ctx.fillRect(2.2, -1.1, 1.9, 2.0);
-  ctx.fillStyle = '#ffe5b4';
-  ctx.fillRect(3.1, -0.9, 0.8, 0.8);
-  ctx.strokeStyle = '#3d2214';
-  ctx.lineWidth = 1.05;
-  ctx.beginPath();
-  ctx.moveTo(1.5, -2.2);
-  ctx.lineTo(4.4, -1.7);
+  ctx.moveTo(-2.8, -5.3);
+  ctx.quadraticCurveTo(-0.4, -7.2, 2.5, -5.6);
+  ctx.moveTo(-2.4, -3.8);
+  ctx.quadraticCurveTo(-0.8, -5.0, 0.8, -4.3);
+  ctx.moveTo(4.0, -4.5);
+  ctx.quadraticCurveTo(5.0, -2.8, 4.8, -1.4);
   ctx.stroke();
 
-  // Chestnut hair crown & parted bangs
-  ctx.fillStyle = options.whiteFlash ? '#fff4e6' : '#3d2112';
+  // Fine freckles and a small ear detail add character without clutter.
+  ctx.fillStyle = options.whiteFlash ? '#ffffff' : 'rgba(120, 65, 48, 0.62)';
+  ctx.fillRect(2.2, 1.2, 0.42, 0.42);
+  ctx.fillRect(2.9, 1.55, 0.38, 0.38);
+  ctx.fillStyle = options.whiteFlash ? '#ffffff' : '#c98d68';
   ctx.beginPath();
-  ctx.arc(0, -1.6, 5.2, Math.PI * 0.85, Math.PI * 2.15);
-  ctx.lineTo(4.8, -2.0);
-  ctx.quadraticCurveTo(1.8, -3.2, -0.8, -1.4);
-  ctx.lineTo(-4.2, 2.2);
-  ctx.closePath();
+  ctx.arc(-3.1, 0.4, 0.8, 0, Math.PI * 2);
   ctx.fill();
-  // Warm rim highlight along hair crown
-  ctx.strokeStyle = '#8c5636';
-  ctx.lineWidth = 1.0;
-  ctx.beginPath();
-  ctx.arc(0.2, -1.8, 4.6, Math.PI * 1.1, Math.PI * 1.85);
-  ctx.stroke();
-
-  // Fine chestnut hair strands catch the lantern rim light.
-  ctx.strokeStyle = 'rgba(205, 139, 82, 0.58)';
-  ctx.lineWidth = 0.55;
-  ctx.beginPath();
-  ctx.moveTo(-3.4, -4.0);
-  ctx.quadraticCurveTo(-1.2, -6.2, 1.5, -5.0);
-  ctx.moveTo(-2.8, -2.4);
-  ctx.quadraticCurveTo(-0.4, -4.5, 2.8, -3.8);
-  ctx.stroke();
 
   ctx.restore(); // end head
 
   // --- Front Arm & Ornate Brass Lantern ---
   const handX = 8.5;
   const handY = -5 + lanternLift;
-  drawLimb(ctx, 2, -12, 6, -8.5 + lanternLift * 0.5, 3.5, '#b8ae9e');
+  drawLimb(ctx, 2, -12, 6, -8.5 + lanternLift * 0.5, 3.5, options.whiteFlash ? '#fff8ec' : '#987457');
   drawLimb(ctx, 6, -8.5 + lanternLift * 0.5, handX, handY, 3.1, '#4f3524');
   // Glove
   ctx.fillStyle = '#301f15';
@@ -456,7 +661,11 @@ export function drawProtagonist(
   ctx.fill();
 
   // Glass lantern chamber
-  ctx.fillStyle = anim === 'death' ? '#3d2817' : '#ff991f';
+  const glassGrad = ctx.createLinearGradient(-2.6, 3.2, 2.6, 9.6);
+  glassGrad.addColorStop(0, anim === 'death' ? '#3d2817' : '#ff8b1f');
+  glassGrad.addColorStop(0.5, anim === 'death' ? '#2b1d16' : '#ffd36c');
+  glassGrad.addColorStop(1, anim === 'death' ? '#17131a' : '#d96a17');
+  ctx.fillStyle = glassGrad;
   ctx.fillRect(-2.6, 3.2, 5.2, 6.4);
   if (anim !== 'death') {
     ctx.fillStyle = '#ffe680';
@@ -473,8 +682,8 @@ export function drawProtagonist(
   }
 
   // Iron cage ribs & base
-  ctx.strokeStyle = '#2c2529';
-  ctx.lineWidth = 0.9;
+  ctx.strokeStyle = options.whiteFlash ? '#fff9ee' : '#33251f';
+  ctx.lineWidth = 1.0;
   ctx.strokeRect(-2.7, 3.2, 5.4, 6.4);
   ctx.beginPath();
   ctx.moveTo(-0.8, 3.2);
@@ -482,8 +691,14 @@ export function drawProtagonist(
   ctx.moveTo(0.8, 3.2);
   ctx.lineTo(0.8, 9.6);
   ctx.stroke();
-  ctx.fillStyle = '#473c3b';
+  ctx.fillStyle = options.whiteFlash ? '#fff8e9' : '#5b4431';
   ctx.fillRect(-3.2, 9.6, 6.4, 1.8);
+  ctx.strokeStyle = options.whiteFlash ? '#ffffff' : '#d5a65a';
+  ctx.lineWidth = 0.55;
+  ctx.beginPath();
+  ctx.moveTo(-2.8, 10.0);
+  ctx.lineTo(2.8, 10.0);
+  ctx.stroke();
 
   ctx.restore(); // end lantern
   ctx.restore(); // end torso
