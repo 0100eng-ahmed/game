@@ -1,0 +1,117 @@
+name: Lantern Keeper - Windows Portable Builds
+
+on:
+  push:
+    branches:
+      - main
+      - visual-overhaul/lantern-keeper-cinematic
+  workflow_dispatch:
+    inputs:
+      build_original:
+        description: Build the untouched original game from main
+        required: true
+        type: boolean
+        default: true
+      build_enhanced:
+        description: Build the enhanced visual-overhaul version
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  original:
+    name: "1 - Original game (main) / Windows EXE"
+    if: github.event_name == 'push' || inputs.build_original
+    runs-on: windows-latest
+    steps:
+      - name: Checkout original source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: TypeScript validation
+        run: npm run lint
+
+      - name: Build Windows portable executable
+        shell: pwsh
+        run: |
+          $env:ELECTRON_BUILD = "true"
+          npm run build
+          npx electron-builder --win portable --x64
+
+      - name: Create ZIP containing the portable EXE
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path release -Filter '*.exe' -File | Select-Object -First 1
+          if (-not $exe) { throw 'electron-builder did not produce a portable EXE.' }
+          $zip = Join-Path $PWD 'release/Lantern-Keeper-Original-Windows-Portable.zip'
+          Compress-Archive -Path $exe.FullName -DestinationPath $zip -Force
+          Get-Item $exe.FullName, $zip | Select-Object Name, Length
+
+      - name: Upload original EXE and ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lantern-Keeper-Original-Windows-Portable
+          path: |
+            release/*.exe
+            release/Lantern-Keeper-Original-Windows-Portable.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  enhanced:
+    name: "2 - Enhanced game (visual overhaul) / Windows EXE"
+    if: github.event_name == 'push' || inputs.build_enhanced
+    runs-on: windows-latest
+    steps:
+      - name: Checkout enhanced visual-overhaul source
+        uses: actions/checkout@v4
+        with:
+          ref: visual-overhaul/lantern-keeper-cinematic
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: TypeScript validation
+        run: npm run lint
+
+      - name: Build Windows portable executable
+        shell: pwsh
+        run: |
+          $env:ELECTRON_BUILD = "true"
+          npm run build
+          npx electron-builder --win portable --x64
+
+      - name: Create ZIP containing the portable EXE
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path release -Filter '*.exe' -File | Select-Object -First 1
+          if (-not $exe) { throw 'electron-builder did not produce a portable EXE.' }
+          $zip = Join-Path $PWD 'release/Lantern-Keeper-Enhanced-Windows-Portable.zip'
+          Compress-Archive -Path $exe.FullName -DestinationPath $zip -Force
+          Get-Item $exe.FullName, $zip | Select-Object Name, Length
+
+      - name: Upload enhanced EXE and ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lantern-Keeper-Enhanced-Windows-Portable
+          path: |
+            release/*.exe
+            release/Lantern-Keeper-Enhanced-Windows-Portable.zip
+          if-no-files-found: error
+          retention-days: 30
