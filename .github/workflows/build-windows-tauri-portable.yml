@@ -2,6 +2,7 @@ name: Lantern Keeper - Lightweight Windows Portable (Tauri)
 
 on:
   push:
+    # Rebuild the lightweight wrapper whenever the main release workflow is updated.
     branches:
       - main
   workflow_dispatch:
