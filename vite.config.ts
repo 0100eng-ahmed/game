@@ -8,6 +8,8 @@ export default defineConfig(() => {
   return {
     // Build relative asset URLs only for Electron's file:// runtime.
     base: process.env.ELECTRON_BUILD === 'true' ? './' : '/',
+    // Public contains only unused AI Studio concept-art references; keep them in the repo, not the shipped game.
+    publicDir: false,
     plugins: [
       react(),
       tailwindcss(),
