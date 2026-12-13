@@ -1,0 +1,131 @@
+name: Lantern Keeper - Lightweight Windows Portable (Tauri)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lantern-keeper-tauri-portable
+  cancel-in-progress: true
+
+jobs:
+  build-tauri-portable:
+    name: Build, test, and publish lightweight Tauri EXE
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout enhanced game and Tauri wrapper
+        uses: actions/checkout@v4
+        with:
+          ref: tauri-portable/lantern-keeper-40mb
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up stable Rust (MSVC)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Rust dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install frontend and Tauri CLI dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Test game logic
+        run: npx tsx --test src/game/engine.test.ts
+
+      - name: Validate TypeScript
+        run: npm run lint
+
+      - name: Build optimized standalone Tauri EXE
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:TAURI_BUILD = 'true'
+          npm run build -- --base=./
+          npx tauri build --no-bundle
+
+      - name: Verify EXE is below 40 MB and opens a game window
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Join-Path $PWD 'src-tauri/target/release/lantern-keeper.exe'
+          if (-not (Test-Path $exe)) { throw "Tauri EXE not found at $exe" }
+
+          $file = Get-Item $exe
+          $limit = 40 * 1024 * 1024
+          Write-Output ("Tauri EXE size: {0:N2} MB" -f ($file.Length / 1MB))
+          if ($file.Length -ge $limit) {
+            throw ("Tauri EXE is {0:N2} MB; target is strictly below 40 MB." -f ($file.Length / 1MB))
+          }
+
+          $process = Start-Process -FilePath $exe -PassThru
+          try {
+            $windowFound = $false
+            for ($i = 0; $i -lt 20; $i++) {
+              Start-Sleep -Seconds 1
+              $process.Refresh()
+              if ($process.HasExited) {
+                throw "Tauri game exited early with code $($process.ExitCode)."
+              }
+              $current = Get-Process -Id $process.Id -ErrorAction SilentlyContinue
+              if ($current -and $current.MainWindowHandle -ne 0) {
+                $windowFound = $true
+                Write-Output "Game window detected: $($current.MainWindowTitle)"
+                break
+              }
+            }
+            if (-not $windowFound) {
+              throw 'Tauri process stayed alive but no game window was detected.'
+            }
+          } finally {
+            if (-not $process.HasExited) {
+              Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+            }
+          }
+
+      - name: Stage lightweight portable EXE
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $publish = Join-Path $env:GITHUB_WORKSPACE 'publish'
+          New-Item -ItemType Directory -Force -Path $publish | Out-Null
+          Copy-Item -LiteralPath 'src-tauri/target/release/lantern-keeper.exe' -Destination (Join-Path $publish 'Lantern-Keeper-Enhanced-40MB.exe') -Force
+          $staged = Get-Item (Join-Path $publish 'Lantern-Keeper-Enhanced-40MB.exe')
+          if ($staged.Length -ge (40 * 1024 * 1024)) { throw 'Staged EXE exceeds 40 MB.' }
+          Write-Output ("Published EXE size: {0:N2} MB" -f ($staged.Length / 1MB))
+          Write-Output "SHA256: $((Get-FileHash $staged.FullName -Algorithm SHA256).Hash)"
+
+      - name: Publish lightweight EXE to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-portable-latest
+          name: Lantern Keeper - Windows Portable (Latest)
+          target_commitish: main
+          draft: false
+          prerelease: false
+          make_latest: true
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: publish/Lantern-Keeper-Enhanced-40MB.exe
+          body: |
+            Windows x64 portable builds of Lantern Keeper.
+
+            - Lantern-Keeper-Original.exe: original Electron build.
+            - Lantern-Keeper-Enhanced.exe: enhanced Electron build.
+            - Lantern-Keeper-Enhanced-40MB.exe: lightweight Tauri build using the Windows WebView2 runtime already included with Windows 11. The game's React, Canvas renderer, graphics, effects, and gameplay logic are embedded unchanged from the enhanced branch.
+
+            The lightweight build requires WebView2 on the target Windows system. Windows 11 includes WebView2.
+            These builds are unsigned; Windows SmartScreen may show an unknown-publisher warning.
