@@ -44,6 +44,9 @@ jobs:
       - name: Install frontend and Tauri CLI dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Generate valid Windows and platform icons from SVG
+        run: npx tauri icon src-tauri/icons/lantern.svg --output src-tauri/icons
+
       - name: Test game logic
         run: npx tsx --test src/game/engine.test.ts
 
