@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "build:windows:portable": "npm run build && electron-builder --win portable --x64"
+    "build:windows:portable": "vite build --base=./ && electron-builder --win portable --x64"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
