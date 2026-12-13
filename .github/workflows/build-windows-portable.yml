@@ -56,6 +56,11 @@ jobs:
         working-directory: source/original
         run: npm install --no-audit --no-fund
 
+      - name: Test original game logic
+        if: github.event_name == 'push' || inputs.build_original
+        working-directory: source/original
+        run: npx tsx --test src/game/engine.test.ts
+
       - name: Validate original TypeScript
         if: github.event_name == 'push' || inputs.build_original
         working-directory: source/original
@@ -91,6 +96,11 @@ jobs:
         if: github.event_name == 'push' || inputs.build_enhanced
         working-directory: source/enhanced
         run: npm install --no-audit --no-fund
+
+      - name: Test enhanced game logic
+        if: github.event_name == 'push' || inputs.build_enhanced
+        working-directory: source/enhanced
+        run: npx tsx --test src/game/engine.test.ts
 
       - name: Validate enhanced TypeScript
         if: github.event_name == 'push' || inputs.build_enhanced
