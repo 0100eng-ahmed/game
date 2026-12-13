@@ -724,6 +724,42 @@ function buildPlatformLayerCanvas(platforms: readonly Platform[]): HTMLCanvasEle
       }
     }
 
+    // Fine stone grain and mineral flecks (deterministic so the texture never shimmers).
+    for (let k = 0; k < Math.floor(p.w / 9); k++) {
+      const fx = p.x + 5 + hash01(Math.floor(p.x) + k, Math.floor(p.y) + 31) * Math.max(1, p.w - 10);
+      const fy = cy + 7 + hash01(Math.floor(p.x) + k + 17, Math.floor(p.y) + 53) * Math.max(1, p.h - 10);
+      const alpha = 0.035 + hash01(k + 8, Math.floor(p.y) + 77) * 0.07;
+      ctx.fillStyle = `rgba(174, 194, 205, ${alpha.toFixed(3)})`;
+      ctx.fillRect(fx, fy, 1 + hash01(k, 91) * 1.4, 1);
+    }
+
+    // Small naturally fractured seams across the stone face.
+    if (p.h >= 16 && p.w >= 70) {
+      for (let k = 0; k < 2; k++) {
+        const cx = p.x + 18 + hash01(Math.floor(p.x) + k, Math.floor(p.y) + 121) * Math.max(2, p.w - 36);
+        const crackY = cy + 7 + hash01(k + 3, Math.floor(p.y) + 143) * Math.max(2, p.h - 12);
+        ctx.strokeStyle = 'rgba(3, 7, 13, 0.46)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(cx, crackY);
+        ctx.lineTo(cx + 2.5, crackY + 2.3);
+        ctx.lineTo(cx + 1.1, crackY + 4.2);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(154, 185, 199, 0.12)';
+        ctx.beginPath();
+        ctx.moveTo(cx + 1, crackY);
+        ctx.lineTo(cx + 3.4, crackY + 2.1);
+        ctx.stroke();
+      }
+    }
+
+    // Damp upper-face sheen catches the cavern's cold ambient light.
+    const wetSheen = ctx.createLinearGradient(p.x, cy + 5, p.x, cy + Math.max(8, p.h * 0.52));
+    wetSheen.addColorStop(0, 'rgba(113, 177, 207, 0.10)');
+    wetSheen.addColorStop(1, 'rgba(70, 116, 148, 0)');
+    ctx.fillStyle = wetSheen;
+    ctx.fillRect(p.x + 3, cy + 5, Math.max(0, p.w - 6), Math.max(2, p.h * 0.48));
+
     // Dark side rim shadows
     ctx.fillStyle = 'rgba(0, 0, 8, 0.45)';
     ctx.fillRect(p.x, cy, 2, p.h);
@@ -873,6 +909,10 @@ export function drawAtmosphericLighting(
     // Soft drifting floor fog
     const fogShift = Math.sin(timeSec * 0.5) * 18;
     ctx.drawImage(getFogStrip(), fogShift - 20, WORLD_H - 90, WORLD_W + 40, 90);
+
+    // Multiple shallow mist layers create depth without obscuring gameplay silhouettes.
+    drawLayeredMist(ctx, timeSec);
+    drawCrystalGlints(ctx, timeSec);
   }
 
   // Fast pre-baked darkness vignette + 4 solid edge rectangles (zero per-frame radial gradients)
@@ -912,7 +952,13 @@ export function drawAtmosphericLighting(
   ctx.stroke();
   ctx.restore();
 
-  // Warm lantern glow illuminating nearby surfaces (cached sprite)
+  // Warm lantern glow illuminating nearby surfaces (cached sprite).
   const warmR = flickerR * 0.88;
   ctx.drawImage(getWarmGlow(), cx - warmR, cy - warmR, warmR * 2, warmR * 2);
+
+  // Additional soft amber spill makes the lantern feel like a real light source.
+  ctx.save();
+  ctx.translate(cx, cy);
+  drawLanternAtmosphere(ctx, timeSec);
+  ctx.restore();
 }
