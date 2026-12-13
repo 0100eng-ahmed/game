@@ -6,6 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // Build relative asset URLs only for Electron's file:// runtime.
+    base: process.env.ELECTRON_BUILD === 'true' ? './' : '/',
     plugins: [
       react(),
       tailwindcss(),
