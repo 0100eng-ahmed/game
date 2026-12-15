@@ -154,7 +154,7 @@ export function drawWispGhost(
 
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.scale(e.dir, 1);
+  ctx.scale(e.dir * GAME_ART_SCALE, GAME_ART_SCALE);
 
   if (!e.frozen) {
     // Cool cyan spectral aura (cached sprite)
@@ -251,7 +251,7 @@ export function drawCaveSpider(
 
   ctx.save();
   ctx.translate(cx, bottomY);
-  ctx.scale(e.dir, 1);
+  ctx.scale(e.dir * GAME_ART_SCALE, GAME_ART_SCALE);
 
   // Ground shadow
   ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
