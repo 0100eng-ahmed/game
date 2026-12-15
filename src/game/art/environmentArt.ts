@@ -1,4 +1,4 @@
-import { FREEZE_FACTOR, WORLD_H, WORLD_W } from '../config';
+import { FREEZE_FACTOR, GAME_ART_SCALE, WORLD_H, WORLD_W } from '../config';
 import type { Door, OilDrop, Platform } from '../types';
 
 function hash01(a: number, b: number): number {
@@ -676,10 +676,10 @@ export function drawGothicExitDoor(
   // Stone archway frame
   ctx.fillStyle = '#2e2a2c';
   ctx.beginPath();
-  ctx.roundRect(door.x - 6, cy - 8, door.w + 12, door.h + 8, [16, 16, 0, 0]);
+  ctx.roundRect(door.x - 6 * GAME_ART_SCALE, cy - 8 * GAME_ART_SCALE, door.w + 12 * GAME_ART_SCALE, door.h + 8 * GAME_ART_SCALE, [16 * GAME_ART_SCALE, 16 * GAME_ART_SCALE, 0, 0]);
   ctx.fill();
   ctx.strokeStyle = '#524b4d';
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 1.5 * GAME_ART_SCALE;
   ctx.stroke();
 
   // Warm glowing archway doorway
@@ -692,7 +692,7 @@ export function drawGothicExitDoor(
   const pulse = 0.85 + Math.sin(timeSec * 3.2) * 0.15;
   ctx.fillStyle = `rgba(255, 244, 198, ${(0.82 * pulse).toFixed(2)})`;
   ctx.beginPath();
-  ctx.roundRect(door.x + 6, cy + 7, door.w - 12, door.h - 10, [9, 9, 0, 0]);
+  ctx.roundRect(door.x + 6 * GAME_ART_SCALE, cy + 7 * GAME_ART_SCALE, door.w - 12 * GAME_ART_SCALE, door.h - 10 * GAME_ART_SCALE, [9 * GAME_ART_SCALE, 9 * GAME_ART_SCALE, 0, 0]);
   ctx.fill();
 }
 
@@ -704,7 +704,7 @@ export function drawExitDoorGlow(
   if (!door.active) return;
   const cx = door.x + door.w / 2;
   const cy = WORLD_H - (door.y + door.h / 2);
-  const r = 78 + Math.sin(timeSec * 3.4) * 5;
+  const r = (78 + Math.sin(timeSec * 3.4) * 5) * GAME_ART_SCALE;
 
   ctx.drawImage(getWarmGlow(), cx - r, cy - r, r * 2, r * 2);
 }
@@ -717,7 +717,7 @@ export function drawOilFlasks(
   lr: number,
   hideInDark: boolean
 ): void {
-  const seeR = Math.max(60, lr * 0.8);
+  const seeR = Math.max(48, lr * 0.8);
   const seeR2 = seeR * seeR;
   const glowImg = getAmberGlow();
 
@@ -732,6 +732,10 @@ export function drawOilFlasks(
     const cx = d.x;
     const cy = WORLD_H - wy;
 
+    // Scale the collectible and its glow around its own center.
+    ctx.save();
+    ctx.translate(cx * (1 - GAME_ART_SCALE), cy * (1 - GAME_ART_SCALE));
+    ctx.scale(GAME_ART_SCALE, GAME_ART_SCALE);
     ctx.drawImage(glowImg, cx - 16, cy - 16, 32, 32);
 
     // Oil drop / glass vial shape
@@ -752,6 +756,7 @@ export function drawOilFlasks(
     ctx.beginPath();
     ctx.ellipse(cx - 2, cy + 2, 1.8, 3.2, -0.25, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   }
 }
 
