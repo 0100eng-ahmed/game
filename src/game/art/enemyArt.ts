@@ -21,12 +21,12 @@ let cachedCyanHalo: HTMLCanvasElement | null = null;
 let cachedGhostAura: HTMLCanvasElement | null = null;
 
 function getRedHalo(): HTMLCanvasElement {
-  if (!cachedRedHalo) cachedRedHalo = makeRadialSprite(255, 35, 35, 0.6);
+  if (!cachedRedHalo) cachedRedHalo = makeRadialSprite(255, 45, 52, 0.78);
   return cachedRedHalo;
 }
 
 function getCyanHalo(): HTMLCanvasElement {
-  if (!cachedCyanHalo) cachedCyanHalo = makeRadialSprite(70, 235, 255, 0.65);
+  if (!cachedCyanHalo) cachedCyanHalo = makeRadialSprite(86, 242, 255, 0.82);
   return cachedCyanHalo;
 }
 
@@ -43,7 +43,7 @@ function drawGlowingEye(
   coreColor: string,
   isCyan: boolean
 ): void {
-  const haloR = r * 3.4;
+  const haloR = r * 4.6;
   ctx.drawImage(isCyan ? getCyanHalo() : getRedHalo(), x - haloR, y - haloR, haloR * 2, haloR * 2);
 
   ctx.fillStyle = coreColor;
@@ -375,8 +375,6 @@ export function drawEnemyGlowingEyes(
 ): void {
   for (let i = 0; i < enemies.length; i++) {
     const e = enemies[i];
-    if (e.frozen) continue;
-
     const scale = GAME_ART_SCALE;
     if (e.type === 'ghost') {
       const bob = Math.sin(e.phase * 2.0) * 2.5 * scale;

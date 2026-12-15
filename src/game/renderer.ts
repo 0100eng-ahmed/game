@@ -76,10 +76,8 @@ export function renderGameWorld(
     particles.draw(ctx);
   }
 
-  // World highlights are drawn before fog-of-war so distant objects
-  // cannot glow through the darkness before the lantern reaches them.
+  // Environmental highlights stay behind the fog so they do not reveal distant objects.
   drawExitDoorGlow(ctx, world.door, timeSec);
-  drawEnemyGlowingEyes(ctx, world.enemies);
 
   // Layers 4 & 5: foreground framing, atmosphere and lantern fog-of-war.
   drawAtmosphericLighting(
@@ -92,6 +90,9 @@ export function renderGameWorld(
     timeSec,
     { atmosphericFx: options.atmosphericFx }
   );
+
+  // Only the eyes pierce the fog: enemy silhouettes remain hidden until lit.
+  drawEnemyGlowingEyes(ctx, world.enemies);
 
   // Red damage flash vignette
   if (world.flashFrames > 0) {
@@ -131,7 +132,6 @@ export function renderTitleBackdrop(
   });
 
   drawExitDoorGlow(ctx, previewWorld.door, timeSec);
-  drawEnemyGlowingEyes(ctx, previewWorld.enemies);
   drawAtmosphericLighting(
     ctx,
     assets.env,
@@ -142,6 +142,8 @@ export function renderTitleBackdrop(
     timeSec,
     { atmosphericFx }
   );
+  // Let only the enemy eyes remain visible beyond the illuminated area.
+  drawEnemyGlowingEyes(ctx, previewWorld.enemies);
 
   ctx.restore();
 }

@@ -9,8 +9,9 @@ function getLanternHalo(): HTMLCanvasElement {
     c.height = 48;
     const g = c.getContext('2d')!;
     const grad = g.createRadialGradient(24, 24, 1, 24, 24, 24);
-    grad.addColorStop(0, 'rgba(255, 210, 105, 1)');
-    grad.addColorStop(1, 'rgba(255, 140, 30, 0)');
+    grad.addColorStop(0, 'rgba(255, 235, 154, 1)');
+    grad.addColorStop(0.58, 'rgba(255, 218, 112, 0.48)');
+    grad.addColorStop(1, 'rgba(255, 205, 92, 0)');
     g.fillStyle = grad;
     g.fillRect(0, 0, 48, 48);
     cachedLanternHalo = c;
@@ -449,10 +450,10 @@ export function drawProtagonist(
   ctx.fill();
 
   // Glass lantern chamber
-  ctx.fillStyle = anim === 'death' ? '#3d2817' : '#ff991f';
+  ctx.fillStyle = anim === 'death' ? '#3d2817' : '#e6a52e';
   ctx.fillRect(-2.6, 3.2, 5.2, 6.4);
   if (anim !== 'death') {
-    ctx.fillStyle = '#ffe680';
+    ctx.fillStyle = '#fff0a5';
     ctx.fillRect(-1.7, 4.2, 3.4, 4.4);
     ctx.fillStyle = '#fffce0';
     ctx.fillRect(-0.8, 5.2, 1.6, 2.5);

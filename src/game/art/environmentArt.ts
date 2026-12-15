@@ -388,6 +388,7 @@ function makeWaterfallStrip(): HTMLCanvasElement {
 
 let cachedAmberGlow: HTMLCanvasElement | null = null;
 let cachedWarmGlow: HTMLCanvasElement | null = null;
+let cachedLanternGlow: HTMLCanvasElement | null = null;
 let cachedCyanGlow: HTMLCanvasElement | null = null;
 let cachedDarknessOverlay: HTMLCanvasElement | null = null;
 let cachedFogStrip: HTMLCanvasElement | null = null;
@@ -401,6 +402,11 @@ function getAmberGlow(): HTMLCanvasElement {
 function getWarmGlow(): HTMLCanvasElement {
   if (!cachedWarmGlow) cachedWarmGlow = makeGlowSprite(255, 165, 50, 0.40);
   return cachedWarmGlow;
+}
+
+function getLanternGlow(): HTMLCanvasElement {
+  if (!cachedLanternGlow) cachedLanternGlow = makeGlowSprite(255, 224, 128, 0.46);
+  return cachedLanternGlow;
 }
 
 function getCyanGlow(): HTMLCanvasElement {
@@ -762,7 +768,8 @@ export function drawAtmosphericLighting(
 ): void {
   const cx = lx;
   const cy = WORLD_H - ly;
-  const flickerR = Math.max(1, r + Math.sin(timeSec * 8.5) * 1.8);
+  const flamePulse = Math.sin(timeSec * 8.5) * 0.012 + Math.sin(timeSec * 17.2 + 0.8) * 0.006;
+  const flickerR = Math.max(1, r * (0.99 + flamePulse));
 
   // Foreground ceiling stalactites & framing vines (Layer 4).
   const fgOffset = clampParallax(-cameraShiftX * 0.35);
@@ -793,10 +800,13 @@ export function drawAtmosphericLighting(
   // Crystal ambience remains visible only inside the lantern's revealed area.
   drawAmbientWorldGlows(ctx, cameraShiftX, timeSec);
 
-  // Soft amber light, kept underneath the darkness overlay so it cannot
-  // leak into unexplored parts of the cave.
-  const warmR = flickerR * 0.88;
-  ctx.drawImage(getWarmGlow(), cx - warmR, cy - warmR, warmR * 2, warmR * 2);
+  // Pale flame-yellow light stays underneath the darkness overlay so it
+  // fades naturally into the cave instead of forming a bright orange ring.
+  const warmR = flickerR * 0.92;
+  ctx.save();
+  ctx.globalAlpha = 0.88 + Math.sin(timeSec * 10.4) * 0.025;
+  ctx.drawImage(getLanternGlow(), cx - warmR, cy - warmR, warmR * 2, warmR * 2);
+  ctx.restore();
 
   // Fog of war: the cave stays completely black outside the lantern's
   // reach. A feathered radial cutout reveals the scene around the player
@@ -811,22 +821,48 @@ export function drawAtmosphericLighting(
   darknessCtx.fillStyle = '#000000';
   darknessCtx.fillRect(0, 0, WORLD_W, WORLD_H);
 
+  // An irregular, gently moving edge gives the lantern reveal a living flame shape.
+  // The layered waves create soft tongues of light rather than a perfect circle.
+  darknessCtx.save();
   darknessCtx.globalCompositeOperation = 'destination-out';
-  const reveal = darknessCtx.createRadialGradient(cx, cy, 0, cx, cy, flickerR);
+  const revealRadius = flickerR * 1.06;
+  darknessCtx.beginPath();
+  const edgeSegments = 96;
+  for (let i = 0; i <= edgeSegments; i++) {
+    const angle = (i / edgeSegments) * Math.PI * 2;
+    const edgeWave =
+      Math.sin(angle * 6 + timeSec * 1.35) * 0.055 +
+      Math.sin(angle * 11 - timeSec * 1.9) * 0.022 +
+      Math.sin(angle * 17 + timeSec * 2.7) * 0.010;
+    const edgeR = flickerR * (0.96 + edgeWave);
+    const px = cx + Math.cos(angle) * edgeR;
+    const py = cy + Math.sin(angle) * edgeR;
+    if (i === 0) darknessCtx.moveTo(px, py);
+    else darknessCtx.lineTo(px, py);
+  }
+  darknessCtx.closePath();
+  darknessCtx.clip();
+
+  // The mask fades across most of the lantern radius, gradually blending
+  // the scene into black instead of keeping a large, uniformly bright disk.
+  const reveal = darknessCtx.createRadialGradient(cx, cy, 0, cx, cy, revealRadius);
   reveal.addColorStop(0.00, 'rgba(0, 0, 0, 1.00)');
-  reveal.addColorStop(0.62, 'rgba(0, 0, 0, 1.00)');
-  reveal.addColorStop(0.78, 'rgba(0, 0, 0, 0.96)');
-  reveal.addColorStop(0.90, 'rgba(0, 0, 0, 0.68)');
-  reveal.addColorStop(0.97, 'rgba(0, 0, 0, 0.18)');
+  reveal.addColorStop(0.20, 'rgba(0, 0, 0, 0.99)');
+  reveal.addColorStop(0.38, 'rgba(0, 0, 0, 0.94)');
+  reveal.addColorStop(0.54, 'rgba(0, 0, 0, 0.83)');
+  reveal.addColorStop(0.68, 'rgba(0, 0, 0, 0.67)');
+  reveal.addColorStop(0.80, 'rgba(0, 0, 0, 0.46)');
+  reveal.addColorStop(0.90, 'rgba(0, 0, 0, 0.25)');
+  reveal.addColorStop(0.97, 'rgba(0, 0, 0, 0.08)');
   reveal.addColorStop(1.00, 'rgba(0, 0, 0, 0.00)');
   darknessCtx.fillStyle = reveal;
   darknessCtx.fillRect(
-    cx - flickerR,
-    cy - flickerR,
-    flickerR * 2,
-    flickerR * 2
+    cx - revealRadius,
+    cy - revealRadius,
+    revealRadius * 2,
+    revealRadius * 2
   );
-  darknessCtx.globalCompositeOperation = 'source-over';
+  darknessCtx.restore();
 
   ctx.drawImage(darkness, 0, 0);
 }
