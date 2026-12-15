@@ -1,4 +1,4 @@
-import { WORLD_H } from '../config';
+import { GAME_ART_SCALE, WORLD_H } from '../config';
 import type { Player } from '../types';
 
 let cachedLanternHalo: HTMLCanvasElement | null = null;
@@ -149,7 +149,7 @@ export function drawProtagonist(
 
   ctx.save();
   ctx.translate(anchorX, anchorY);
-  ctx.scale(p.facing * p.scaleX, p.scaleY);
+  ctx.scale(p.facing * p.scaleX * GAME_ART_SCALE, p.scaleY * GAME_ART_SCALE);
 
   // Soft ground shadow when grounded
   if (p.onGround) {
@@ -336,6 +336,8 @@ export function drawProtagonist(
   // --- Head, Hair, Face & Ponytail ---
   ctx.save();
   ctx.translate(0.9, -21.8);
+  // A slightly larger head-to-body ratio gives the smaller hero a childlike silhouette.
+  ctx.scale(1.08, 1.08);
 
   // Messy flowing ponytail
   const hairBounce = Math.sin(timeSec * 4.5 + p.walkDist * 0.2) * 1.4;
