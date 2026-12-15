@@ -409,7 +409,7 @@ function getAmberGlow(): HTMLCanvasElement {
 }
 
 function getWarmGlow(): HTMLCanvasElement {
-  if (!cachedWarmGlow) cachedWarmGlow = makeGlowSprite(255, 165, 50, 0.34);
+  if (!cachedWarmGlow) cachedWarmGlow = makeGlowSprite(255, 165, 50, 0.40);
   return cachedWarmGlow;
 }
 
@@ -796,7 +796,7 @@ export function drawAtmosphericLighting(
   }
 
   // Fast pre-baked darkness vignette + 4 solid edge rectangles (zero per-frame radial gradients)
-  const outerShadowAlpha = options.isSurvival ? 0.72 : 0.54;
+  const outerShadowAlpha = options.isSurvival ? 0.80 : 0.68;
   const x1 = cx - flickerR;
   const y1 = cy - flickerR;
   const boxSize = flickerR * 2;
