@@ -1,200 +1,125 @@
-name: Lantern Keeper - Windows Portable Builds
+name: Lantern Keeper - Compact Windows EXE
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
-    inputs:
-      build_original:
-        description: Build the original version from main
-        required: true
-        type: boolean
-        default: true
-      build_enhanced:
-        description: Build the enhanced visual-overhaul version
-        required: true
-        type: boolean
-        default: true
 
 permissions:
   contents: write
 
 concurrency:
-  group: lantern-keeper-windows-portable
+  group: lantern-keeper-compact-windows
   cancel-in-progress: true
 
 jobs:
   build-and-release:
-    name: Build, verify, and publish both Windows portable versions
+    name: Test, build and verify compact Tauri EXE
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
-      - name: Checkout original game (main)
-        if: github.event_name == 'push' || inputs.build_original
+      - name: Check out current game source
         uses: actions/checkout@v4
-        with:
-          ref: main
-          path: source/original
-
-      - name: Checkout enhanced game
-        if: github.event_name == 'push' || inputs.build_enhanced
-        uses: actions/checkout@v4
-        with:
-          ref: visual-overhaul/lantern-keeper-cinematic
-          path: source/enhanced
 
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
         with:
           node-version: 24
 
-      - name: Install original dependencies
-        if: github.event_name == 'push' || inputs.build_original
-        working-directory: source/original
+      - name: Set up Rust for Windows MSVC
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install frontend and Tauri CLI dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Test original game logic
-        if: github.event_name == 'push' || inputs.build_original
-        working-directory: source/original
+      - name: Test game logic
         run: npx tsx --test src/game/engine.test.ts
 
-      - name: Validate original TypeScript
-        if: github.event_name == 'push' || inputs.build_original
-        working-directory: source/original
+      - name: Validate TypeScript
         run: npm run lint
 
-      - name: Build original Windows portable EXE
-        if: github.event_name == 'push' || inputs.build_original
-        working-directory: source/original
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $env:ELECTRON_BUILD = 'true'
-          npm run build
-          npx electron-builder --win portable --x64 --publish never
+      - name: Build compact Windows executable with Tauri
+        run: npm run build:windows:portable
 
-      - name: Stage original EXE and ZIP
-        if: github.event_name == 'push' || inputs.build_original
-        working-directory: source/original
+      - name: Stage and check compact EXE
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $exe = Get-ChildItem -Path 'src-tauri/target' -Filter 'lantern-keeper.exe' -Recurse -File |
+            Where-Object { $_.FullName -match '[\\/]release[\\/]' } |
+            Select-Object -First 1
+          if (-not $exe) { throw 'Tauri did not produce src-tauri/target/release/lantern-keeper.exe.' }
+
+          $size = (Get-Item $exe.FullName).Length
+          Write-Output "Tauri EXE size: $size bytes"
+          if ($size -lt 1000000) { throw "EXE is unexpectedly small: $size bytes." }
+          if ($size -gt 15000000) { throw "EXE exceeds the compact 15 MB limit: $size bytes. Check that the Tauri no-bundle build is being used." }
+
           $publish = Join-Path $env:GITHUB_WORKSPACE 'publish'
           New-Item -ItemType Directory -Force -Path $publish | Out-Null
-          $exe = Get-ChildItem -Path 'release' -Filter 'Lantern-Keeper-*-Windows-Portable.exe' -File | Select-Object -First 1
-          if (-not $exe) { throw 'Original portable EXE was not generated.' }
-          $exeOut = Join-Path $publish 'Lantern-Keeper-Original.exe'
-          Copy-Item -LiteralPath $exe.FullName -Destination $exeOut -Force
-          $zipOut = Join-Path $publish 'Lantern-Keeper-Original-Windows-Portable.zip'
-          Compress-Archive -LiteralPath $exeOut -DestinationPath $zipOut -Force
-          if ((Get-Item $exeOut).Length -lt 50000000) { throw 'Original EXE is unexpectedly small.' }
-
-      - name: Install enhanced dependencies
-        if: github.event_name == 'push' || inputs.build_enhanced
-        working-directory: source/enhanced
-        run: npm install --no-audit --no-fund
-
-      - name: Test enhanced game logic
-        if: github.event_name == 'push' || inputs.build_enhanced
-        working-directory: source/enhanced
-        run: npx tsx --test src/game/engine.test.ts
-
-      - name: Validate enhanced TypeScript
-        if: github.event_name == 'push' || inputs.build_enhanced
-        working-directory: source/enhanced
-        run: npm run lint
-
-      - name: Build enhanced Windows portable EXE
-        if: github.event_name == 'push' || inputs.build_enhanced
-        working-directory: source/enhanced
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $env:ELECTRON_BUILD = 'true'
-          npm run build
-          npx electron-builder --win portable --x64 --publish never
-
-      - name: Stage enhanced EXE and ZIP
-        if: github.event_name == 'push' || inputs.build_enhanced
-        working-directory: source/enhanced
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $publish = Join-Path $env:GITHUB_WORKSPACE 'publish'
-          New-Item -ItemType Directory -Force -Path $publish | Out-Null
-          $exe = Get-ChildItem -Path 'release' -Filter 'Lantern-Keeper-*-Windows-Portable.exe' -File | Select-Object -First 1
-          if (-not $exe) { throw 'Enhanced portable EXE was not generated.' }
           $exeOut = Join-Path $publish 'Lantern-Keeper-Enhanced.exe'
           Copy-Item -LiteralPath $exe.FullName -Destination $exeOut -Force
+
           $zipOut = Join-Path $publish 'Lantern-Keeper-Enhanced-Windows-Portable.zip'
           Compress-Archive -LiteralPath $exeOut -DestinationPath $zipOut -Force
-          if ((Get-Item $exeOut).Length -lt 50000000) { throw 'Enhanced EXE is unexpectedly small.' }
 
-      - name: Smoke test portable EXE startup
+          Write-Output "SHA256: $((Get-FileHash $exeOut -Algorithm SHA256).Hash)"
+          Get-ChildItem $publish -File | Select-Object Name, Length | Format-Table -AutoSize
+
+      - name: Smoke test the EXE
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $publish = Join-Path $env:GITHUB_WORKSPACE 'publish'
-          $executables = Get-ChildItem -Path $publish -Filter 'Lantern-Keeper-*.exe' -File
-          if ($executables.Count -eq 0) { throw 'No portable EXE files found for startup smoke test.' }
-          foreach ($exe in $executables) {
-            Write-Output "Launching $($exe.Name)"
-            $launcher = Start-Process -FilePath $exe.FullName -PassThru
-            Start-Sleep -Seconds 10
-            $launcher.Refresh()
-            $running = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like 'Lantern*' })
-            if ($running.Count -eq 0 -and -not $launcher.HasExited) { $running = @($launcher) }
-            if ($running.Count -eq 0) { throw "Portable EXE failed to remain running: $($exe.Name)" }
-            $running | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
-            Write-Output "$($exe.Name) startup smoke test passed."
+          $exe = Join-Path $env:GITHUB_WORKSPACE 'publish/Lantern-Keeper-Enhanced.exe'
+          $process = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 10
+          $process.Refresh()
+          if ($process.HasExited) {
+            throw "Lantern Keeper exited during the 10-second startup smoke test (exit code $($process.ExitCode))."
           }
+          Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+          Write-Output 'Tauri EXE startup smoke test passed.'
 
-      - name: Verify EXE files and ZIP archives
+      - name: Verify ZIP contains the same EXE
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $publish = Join-Path $env:GITHUB_WORKSPACE 'publish'
-          $checks = @(
-            @{ Exe = 'Lantern-Keeper-Original.exe'; Zip = 'Lantern-Keeper-Original-Windows-Portable.zip' },
-            @{ Exe = 'Lantern-Keeper-Enhanced.exe'; Zip = 'Lantern-Keeper-Enhanced-Windows-Portable.zip' }
-          )
-          foreach ($check in $checks) {
-            $exePath = Join-Path $publish $check.Exe
-            $zipPath = Join-Path $publish $check.Zip
-            if (-not (Test-Path $exePath)) { continue }
-            if (-not (Test-Path $zipPath)) { throw "ZIP missing: $($check.Zip)" }
-            $archive = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
-            try {
-              if ($archive.Entries.Count -ne 1) { throw "Unexpected ZIP contents: $($check.Zip)" }
-              $exeInfo = Get-Item $exePath
-              if ($archive.Entries[0].Length -ne $exeInfo.Length) { throw "ZIP size mismatch: $($check.Zip)" }
-            } finally {
-              $archive.Dispose()
-            }
-            Write-Output "$($check.Exe): $((Get-FileHash $exePath -Algorithm SHA256).Hash)"
-            Write-Output "$($check.Zip): $((Get-FileHash $zipPath -Algorithm SHA256).Hash)"
+          $exePath = Join-Path $publish 'Lantern-Keeper-Enhanced.exe'
+          $zipPath = Join-Path $publish 'Lantern-Keeper-Enhanced-Windows-Portable.zip'
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
+          try {
+            if ($archive.Entries.Count -ne 1) { throw 'ZIP must contain exactly one EXE.' }
+            if ($archive.Entries[0].Length -ne (Get-Item $exePath).Length) { throw 'ZIP size does not match the EXE.' }
+          } finally {
+            $archive.Dispose()
           }
-          $files = Get-ChildItem $publish -File
-          if ($files.Count -eq 0) { throw 'No Windows release files were staged.' }
-          $files | Select-Object Name, Length | Format-Table -AutoSize
+          Write-Output 'EXE and ZIP verification passed.'
 
-      - name: Publish Windows downloads to GitHub Releases
+      - name: Publish compact Windows download
         uses: softprops/action-gh-release@v2
         with:
           tag_name: windows-portable-latest
-          name: Lantern Keeper - Windows Portable (Latest)
+          name: Lantern Keeper - Compact Windows EXE
           target_commitish: main
           draft: false
           prerelease: false
           make_latest: true
           overwrite_files: true
           fail_on_unmatched_files: true
-          files: publish/*
+          files: |
+            publish/Lantern-Keeper-Enhanced.exe
+            publish/Lantern-Keeper-Enhanced-Windows-Portable.zip
           body: |
-            Windows x64 portable builds of Lantern Keeper.
-
-            - Lantern-Keeper-Original.exe: original game from the main branch.
-            - Lantern-Keeper-Enhanced.exe: enhanced visuals from the visual-overhaul branch.
-            - Each version also has a ZIP containing its EXE.
-
-            Extract the ZIP if downloaded, then double-click the EXE. No separate Node.js installation is required.
-            These builds are unsigned; Windows SmartScreen may show an unknown-publisher warning.
+            Compact Windows x64 executable built with Tauri (no-bundle), preserving the small native EXE format.
+            The game UI is rendered using the Microsoft WebView2 runtime available on Windows.
+            The build runs game logic tests, TypeScript validation, an EXE startup smoke test, and ZIP integrity verification.
