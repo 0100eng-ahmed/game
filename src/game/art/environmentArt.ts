@@ -1,4 +1,4 @@
-import { FREEZE_FACTOR, GAME_ART_SCALE, WORLD_H, WORLD_W } from '../config';
+import { GAME_ART_SCALE, WORLD_H, WORLD_W } from '../config';
 import type { Door, OilDrop, Platform } from '../types';
 
 function hash01(a: number, b: number): number {
@@ -344,20 +344,10 @@ function makeGlowSprite(r: number, g: number, b: number, maxAlpha: number): HTML
   return c;
 }
 
-function makeDarknessMaskSprite(): HTMLCanvasElement {
-  const size = 256;
-  const half = size / 2;
+function makeDarknessOverlay(): HTMLCanvasElement {
   const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
-  const ctx = c.getContext('2d')!;
-  const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
-  grad.addColorStop(0.0, 'rgba(5, 10, 22, 0.00)');
-  grad.addColorStop(0.45, 'rgba(5, 10, 22, 0.08)');
-  grad.addColorStop(0.8, 'rgba(6, 12, 26, 0.58)');
-  grad.addColorStop(1.0, 'rgba(6, 12, 26, 1.00)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, size, size);
+  c.width = WORLD_W;
+  c.height = WORLD_H;
   return c;
 }
 
@@ -399,7 +389,7 @@ function makeWaterfallStrip(): HTMLCanvasElement {
 let cachedAmberGlow: HTMLCanvasElement | null = null;
 let cachedWarmGlow: HTMLCanvasElement | null = null;
 let cachedCyanGlow: HTMLCanvasElement | null = null;
-let cachedDarknessMask: HTMLCanvasElement | null = null;
+let cachedDarknessOverlay: HTMLCanvasElement | null = null;
 let cachedFogStrip: HTMLCanvasElement | null = null;
 let cachedWaterfallStrip: HTMLCanvasElement | null = null;
 
@@ -418,9 +408,9 @@ function getCyanGlow(): HTMLCanvasElement {
   return cachedCyanGlow;
 }
 
-function getDarknessMask(): HTMLCanvasElement {
-  if (!cachedDarknessMask) cachedDarknessMask = makeDarknessMaskSprite();
-  return cachedDarknessMask;
+function getDarknessOverlay(): HTMLCanvasElement {
+  if (!cachedDarknessOverlay) cachedDarknessOverlay = makeDarknessOverlay();
+  return cachedDarknessOverlay;
 }
 
 function getFogStrip(): HTMLCanvasElement {
@@ -768,13 +758,13 @@ export function drawAtmosphericLighting(
   ly: number,
   r: number,
   timeSec: number,
-  options: { isSurvival: boolean; atmosphericFx: boolean }
+  options: { atmosphericFx: boolean }
 ): void {
   const cx = lx;
   const cy = WORLD_H - ly;
-  const flickerR = r + Math.sin(timeSec * 8.5) * 1.8;
+  const flickerR = Math.max(1, r + Math.sin(timeSec * 8.5) * 1.8);
 
-  // Foreground ceiling stalactites & framing vines (Layer 4)
+  // Foreground ceiling stalactites & framing vines (Layer 4).
   const fgOffset = clampParallax(-cameraShiftX * 0.35);
   ctx.drawImage(
     caches.fgFrame,
@@ -784,7 +774,8 @@ export function drawAtmosphericLighting(
     WORLD_H
   );
 
-  // Subtle volumetric moonlight shafts & floor mist (Layer 5)
+  // Atmospheric effects are drawn into the world first; the fog-of-war
+  // overlay below darkens every part that the lantern has not reached.
   if (options.atmosphericFx) {
     ctx.fillStyle = 'rgba(130, 198, 255, 0.06)';
     ctx.beginPath();
@@ -795,49 +786,44 @@ export function drawAtmosphericLighting(
     ctx.closePath();
     ctx.fill();
 
-    // Soft drifting floor fog
     const fogShift = Math.sin(timeSec * 0.5) * 18;
     ctx.drawImage(getFogStrip(), fogShift - 20, WORLD_H - 90, WORLD_W + 40, 90);
   }
 
-  // Fast pre-baked darkness vignette + 4 solid edge rectangles (zero per-frame radial gradients)
-  const outerShadowAlpha = options.isSurvival ? 0.80 : 0.68;
-  const x1 = cx - flickerR;
-  const y1 = cy - flickerR;
-  const boxSize = flickerR * 2;
-
-  ctx.save();
-  ctx.globalAlpha = outerShadowAlpha;
-  ctx.drawImage(getDarknessMask(), x1, y1, boxSize, boxSize);
-
-  ctx.fillStyle = 'rgb(6, 12, 26)';
-  // Top band
-  if (y1 > -20) ctx.fillRect(-40, -40, WORLD_W + 80, y1 + 40);
-  // Bottom band
-  if (y1 + boxSize < WORLD_H + 20) {
-    ctx.fillRect(-40, y1 + boxSize, WORLD_W + 80, WORLD_H + 40 - (y1 + boxSize));
-  }
-  // Left band
-  if (x1 > -20) ctx.fillRect(-40, y1, x1 + 40, boxSize);
-  // Right band
-  if (x1 + boxSize < WORLD_W + 20) {
-    ctx.fillRect(x1 + boxSize, y1, WORLD_W + 40 - (x1 + boxSize), boxSize);
-  }
-  ctx.restore();
-
-  // Ambient cyan crystal glows piercing the cavern shadow
-  drawAmbientWorldGlows(ctx, cameraShiftX, timeSec);
-
-  // Subtle golden freeze-radius indicator
-  ctx.save();
-  ctx.strokeStyle = 'rgba(255, 195, 92, 0.14)';
-  ctx.lineWidth = 1.25;
-  ctx.beginPath();
-  ctx.arc(cx, cy, flickerR * FREEZE_FACTOR, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
-
-  // Warm lantern glow illuminating nearby surfaces (cached sprite)
+  // Soft amber light, kept underneath the darkness overlay so it cannot
+  // leak into unexplored parts of the cave.
   const warmR = flickerR * 0.88;
   ctx.drawImage(getWarmGlow(), cx - warmR, cy - warmR, warmR * 2, warmR * 2);
+
+  // Fog of war: the cave stays completely black outside the lantern's
+  // reach. A feathered radial cutout reveals the scene around the player
+  // without drawing any visible circle or boundary line.
+  const darkness = getDarknessOverlay();
+  const darknessCtx = darkness.getContext('2d');
+  if (!darknessCtx) return;
+
+  darknessCtx.globalCompositeOperation = 'source-over';
+  darknessCtx.globalAlpha = 1;
+  darknessCtx.clearRect(0, 0, WORLD_W, WORLD_H);
+  darknessCtx.fillStyle = '#000000';
+  darknessCtx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+  darknessCtx.globalCompositeOperation = 'destination-out';
+  const reveal = darknessCtx.createRadialGradient(cx, cy, 0, cx, cy, flickerR);
+  reveal.addColorStop(0.00, 'rgba(0, 0, 0, 1.00)');
+  reveal.addColorStop(0.62, 'rgba(0, 0, 0, 1.00)');
+  reveal.addColorStop(0.78, 'rgba(0, 0, 0, 0.96)');
+  reveal.addColorStop(0.90, 'rgba(0, 0, 0, 0.68)');
+  reveal.addColorStop(0.97, 'rgba(0, 0, 0, 0.18)');
+  reveal.addColorStop(1.00, 'rgba(0, 0, 0, 0.00)');
+  darknessCtx.fillStyle = reveal;
+  darknessCtx.fillRect(
+    cx - flickerR,
+    cy - flickerR,
+    flickerR * 2,
+    flickerR * 2
+  );
+  darknessCtx.globalCompositeOperation = 'source-over';
+
+  ctx.drawImage(darkness, 0, 0);
 }

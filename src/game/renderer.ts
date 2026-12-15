@@ -76,7 +76,12 @@ export function renderGameWorld(
     particles.draw(ctx);
   }
 
-  // Layers 4 & 5: Foreground framing, mist, moonlight & dynamic lantern darkness
+  // World highlights are drawn before fog-of-war so distant objects
+  // cannot glow through the darkness before the lantern reaches them.
+  drawExitDoorGlow(ctx, world.door, timeSec);
+  drawEnemyGlowingEyes(ctx, world.enemies);
+
+  // Layers 4 & 5: foreground framing, atmosphere and lantern fog-of-war.
   drawAtmosphericLighting(
     ctx,
     assets.env,
@@ -85,15 +90,8 @@ export function renderGameWorld(
     ly,
     lr,
     timeSec,
-    {
-      isSurvival: world.mode === 'survival',
-      atmosphericFx: options.atmosphericFx,
-    }
+    { atmosphericFx: options.atmosphericFx }
   );
-
-  // Glowing exit doorway beacon + glowing enemy eyes pierce through the darkness
-  drawExitDoorGlow(ctx, world.door, timeSec);
-  drawEnemyGlowingEyes(ctx, world.enemies);
 
   // Red damage flash vignette
   if (world.flashFrames > 0) {
@@ -132,6 +130,8 @@ export function renderTitleBackdrop(
     overrideAnim: 'idle',
   });
 
+  drawExitDoorGlow(ctx, previewWorld.door, timeSec);
+  drawEnemyGlowingEyes(ctx, previewWorld.enemies);
   drawAtmosphericLighting(
     ctx,
     assets.env,
@@ -140,10 +140,8 @@ export function renderTitleBackdrop(
     ly,
     245,
     timeSec,
-    { isSurvival: false, atmosphericFx }
+    { atmosphericFx }
   );
-  drawExitDoorGlow(ctx, previewWorld.door, timeSec);
-  drawEnemyGlowingEyes(ctx, previewWorld.enemies);
 
   ctx.restore();
 }
