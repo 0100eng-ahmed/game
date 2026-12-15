@@ -2,6 +2,7 @@ import {
   DISSOLVE_FRAMES,
   ENEMY_HIT_OIL,
   FALL_OIL,
+  GAME_ART_SCALE,
   FLASH_FRAMES,
   HIT_INVULN,
   KNOCK_FRAMES,
@@ -256,10 +257,10 @@ export function stepGameWorld(
     if (!d.active) continue;
     const cy = d.y + Math.sin(d.phase) * 3.0;
     const hit =
-      world.player.x < d.x + 8 &&
-      world.player.x + world.player.w > d.x - 8 &&
-      world.player.y < cy + 10 &&
-      world.player.y + world.player.h > cy - 9;
+      world.player.x < d.x + 8 * GAME_ART_SCALE &&
+      world.player.x + world.player.w > d.x - 8 * GAME_ART_SCALE &&
+      world.player.y < cy + 10 * GAME_ART_SCALE &&
+      world.player.y + world.player.h > cy - 9 * GAME_ART_SCALE;
     if (hit) {
       d.active = false;
       events.oilPickedUp++;
