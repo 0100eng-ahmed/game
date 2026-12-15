@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   DISSOLVE_FRAMES,
+  GAME_ART_SCALE,
   ENEMY_HIT_OIL,
   JUMP_SPEED,
   LEVEL_COUNT,
@@ -9,6 +10,8 @@ import {
   LIGHT_MIN_R,
   OIL_MAX,
   OIL_PICKUP,
+  PLAYER_HEIGHT,
+  PLAYER_WIDTH,
 } from './config';
 import {
   createGameWorld,
@@ -35,10 +38,27 @@ test('all 10 levels and survival arena load valid entities', () => {
     assert.ok(loaded.platforms.length > 0, `level ${lvl} has platforms`);
     assert.ok(loaded.door.active, `level ${lvl} has active exit door`);
     assert.ok(loaded.drops.length > 0, `level ${lvl} has oil drops`);
+    assert.equal(loaded.door.w, Math.round(30 * GAME_ART_SCALE));
+    assert.equal(loaded.door.h, Math.round(48 * GAME_ART_SCALE));
   }
   const arena = loadLevel(0);
   assert.ok(arena.platforms.length > 0, 'survival arena has platforms');
   assert.equal(arena.door.active, false, 'survival arena has no exit door');
+});
+
+test('protagonist, enemies and exit use the coordinated smaller scale', () => {
+  const player = createPlayer(100, 40);
+  assert.equal(PLAYER_WIDTH, Math.round(28 * GAME_ART_SCALE));
+  assert.equal(PLAYER_HEIGHT, Math.round(40 * GAME_ART_SCALE));
+  assert.equal(player.w, PLAYER_WIDTH);
+  assert.equal(player.h, PLAYER_HEIGHT);
+
+  const crawler = createEnemy(1, 'crawler', 100, 40);
+  const bat = createEnemy(2, 'bat', 100, 100);
+  const ghost = createEnemy(3, 'ghost', 100, 140);
+  assert.deepEqual([crawler.w, crawler.h], [24, 18]);
+  assert.deepEqual([bat.w, bat.h], [21, 13]);
+  assert.deepEqual([ghost.w, ghost.h], [21, 24]);
 });
 
 test('player jumps to expected 120px peak height and lands on ground', () => {
