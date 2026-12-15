@@ -790,6 +790,9 @@ export function drawAtmosphericLighting(
     ctx.drawImage(getFogStrip(), fogShift - 20, WORLD_H - 90, WORLD_W + 40, 90);
   }
 
+  // Crystal ambience remains visible only inside the lantern's revealed area.
+  drawAmbientWorldGlows(ctx, cameraShiftX, timeSec);
+
   // Soft amber light, kept underneath the darkness overlay so it cannot
   // leak into unexplored parts of the cave.
   const warmR = flickerR * 0.88;
