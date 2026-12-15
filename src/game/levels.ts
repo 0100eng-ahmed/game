@@ -2,6 +2,7 @@ import {
   LEVEL_COLS,
   LEVEL_COUNT,
   LEVEL_ROWS,
+  GAME_ART_SCALE,
   PLAYER_WIDTH,
   TILE_SIZE,
 } from './config';
@@ -237,8 +238,8 @@ export function createEnemy(
   y: number,
   phaseSeed?: number
 ): Enemy {
-  const w = type === 'crawler' ? 30 : 26;
-  const h = type === 'crawler' ? 22 : type === 'ghost' ? 30 : 16;
+  const w = Math.round((type === 'crawler' ? 30 : 26) * GAME_ART_SCALE);
+  const h = Math.round((type === 'crawler' ? 22 : type === 'ghost' ? 30 : 16) * GAME_ART_SCALE);
   return {
     id,
     type,
@@ -270,7 +271,7 @@ export function loadLevel(level: number): LoadedLevel {
   const platforms: Platform[] = [];
   const drops: OilDrop[] = [];
   const enemies: Enemy[] = [];
-  let door: Door = { active: false, x: 0, y: 0, w: 30, h: 48 };
+  let door: Door = { active: false, x: 0, y: 0, w: 24, h: 38 };
   let startX = 60;
   let startY = TILE_SIZE;
   let nextEnemyId = 1;
@@ -299,7 +300,7 @@ export function loadLevel(level: number): LoadedLevel {
         startX = x + (TILE_SIZE - PLAYER_WIDTH) / 2;
         startY = y;
       } else if (ch === 'D') {
-        door = { active: true, x: x + 5, y, w: 30, h: 48 };
+        door = { active: true, x: x + (TILE_SIZE - 24) / 2, y, w: 24, h: 38 };
       } else if (ch === 'o') {
         drops.push({
           x: x + TILE_SIZE / 2,
