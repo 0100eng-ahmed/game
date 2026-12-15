@@ -27,7 +27,7 @@ export const OIL_MAX = 100.0;
 export const OIL_DRAIN = 0.055; // per tick (~30.3 s from full to empty at 1.0x)
 export const OIL_PICKUP = 20.0;
 export const LIGHT_MIN_R = 45.0;
-export const LIGHT_MAX_R = 260.0;
+export const LIGHT_MAX_R = 205.0;
 
 // Enemies
 export const CRAWLER_SPEED = 1.8;
