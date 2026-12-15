@@ -131,6 +131,25 @@ jobs:
           Compress-Archive -LiteralPath $exeOut -DestinationPath $zipOut -Force
           if ((Get-Item $exeOut).Length -lt 50000000) { throw 'Enhanced EXE is unexpectedly small.' }
 
+      - name: Smoke test portable EXE startup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $publish = Join-Path $env:GITHUB_WORKSPACE 'publish'
+          $executables = Get-ChildItem -Path $publish -Filter 'Lantern-Keeper-*.exe' -File
+          if ($executables.Count -eq 0) { throw 'No portable EXE files found for startup smoke test.' }
+          foreach ($exe in $executables) {
+            Write-Output "Launching $($exe.Name)"
+            $launcher = Start-Process -FilePath $exe.FullName -PassThru
+            Start-Sleep -Seconds 10
+            $launcher.Refresh()
+            $running = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like 'Lantern*' })
+            if ($running.Count -eq 0 -and -not $launcher.HasExited) { $running = @($launcher) }
+            if ($running.Count -eq 0) { throw "Portable EXE failed to remain running: $($exe.Name)" }
+            $running | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
+            Write-Output "$($exe.Name) startup smoke test passed."
+          }
+
       - name: Verify EXE files and ZIP archives
         shell: pwsh
         run: |
