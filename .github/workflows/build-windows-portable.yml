@@ -1,9 +1,6 @@
 name: Lantern Keeper - Windows Portable Builds
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
     inputs:
       build_original:
