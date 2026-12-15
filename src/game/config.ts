@@ -19,15 +19,16 @@ export const COYOTE_FRAMES = 5;
 export const JUMP_BUFFER_FRAMES = 6;
 
 // Player hitbox (matches 28x40 sprite)
-export const PLAYER_WIDTH = 28;
-export const PLAYER_HEIGHT = 40;
+export const GAME_ART_SCALE = 0.8;
+export const PLAYER_WIDTH = 22;
+export const PLAYER_HEIGHT = 32;
 
 // Oil + Light
 export const OIL_MAX = 100.0;
 export const OIL_DRAIN = 0.055; // per tick (~30.3 s from full to empty at 1.0x)
 export const OIL_PICKUP = 20.0;
-export const LIGHT_MIN_R = 45.0;
-export const LIGHT_MAX_R = 205.0;
+export const LIGHT_MIN_R = 36.0;
+export const LIGHT_MAX_R = 164.0;
 
 // Enemies
 export const CRAWLER_SPEED = 1.8;
