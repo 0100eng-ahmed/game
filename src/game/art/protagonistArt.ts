@@ -350,7 +350,7 @@ export function drawProtagonist(
   // Mature adventurer face profile
   ctx.fillStyle = options.whiteFlash ? '#ffffff' : '#ebbca0';
   ctx.beginPath();
-  ctx.ellipse(0.7, 0, 4.5, 5.0, 0, 0, Math.PI * 2);
+  ctx.ellipse(0.7, 0, 4.8, 5.2, 0, 0, Math.PI * 2);
   ctx.fill();
   // Subtle warm lantern highlight on cheek & chin
   ctx.fillStyle = 'rgba(255, 210, 150, 0.42)';
@@ -358,16 +358,32 @@ export function drawProtagonist(
   ctx.ellipse(3.0, 0.8, 1.9, 3.0, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Expressive determined eye + brow
-  ctx.fillStyle = '#1b1318';
-  ctx.fillRect(2.2, -1.1, 1.9, 2.0);
-  ctx.fillStyle = '#ffe5b4';
-  ctx.fillRect(3.1, -0.9, 0.8, 0.8);
-  ctx.strokeStyle = '#3d2214';
-  ctx.lineWidth = 1.05;
+  // Gentle youthful expression: soft eye, tiny highlight and relaxed brow
+  ctx.fillStyle = 'rgba(224, 126, 116, 0.32)';
   ctx.beginPath();
-  ctx.moveTo(1.5, -2.2);
-  ctx.lineTo(4.4, -1.7);
+  ctx.ellipse(3.0, 2.0, 1.35, 0.72, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#241820';
+  ctx.beginPath();
+  ctx.ellipse(3.0, -0.45, 1.15, 1.35, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff0ce';
+  ctx.beginPath();
+  ctx.arc(3.35, -0.9, 0.42, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#68402f';
+  ctx.lineWidth = 0.65;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(2.0, -2.15);
+  ctx.quadraticCurveTo(3.0, -2.55, 4.0, -2.05);
+  ctx.stroke();
+  // Small peaceful smile
+  ctx.strokeStyle = '#9a5c50';
+  ctx.lineWidth = 0.55;
+  ctx.beginPath();
+  ctx.moveTo(2.7, 2.25);
+  ctx.quadraticCurveTo(3.35, 2.65, 3.9, 2.2);
   ctx.stroke();
 
   // Chestnut hair crown & parted bangs
@@ -405,13 +421,13 @@ export function drawProtagonist(
   ctx.rotate(lanternSwing);
 
   const glowAlpha =
-    anim === 'death' ? 0.15 : Math.max(0.2, 0.35 + options.lanternLevel * 0.55);
+    anim === 'death' ? 0.15 : Math.max(0.28, 0.42 + options.lanternLevel * 0.48);
 
   // Lantern soft halo (cached sprite)
   const halo = getLanternHalo();
   ctx.save();
   ctx.globalAlpha = glowAlpha;
-  ctx.drawImage(halo, -15, -8.5, 30, 30);
+  ctx.drawImage(halo, -11.5, -5.5, 23, 23);
   ctx.restore();
 
   // Brass handle ring
