@@ -1,4 +1,4 @@
-import { DISSOLVE_FRAMES, WORLD_H } from '../config';
+import { DISSOLVE_FRAMES, GAME_ART_SCALE, WORLD_H } from '../config';
 import type { Enemy } from '../types';
 
 function makeRadialSprite(r: number, g: number, b: number, maxAlpha: number): HTMLCanvasElement {
@@ -64,9 +64,9 @@ export function drawCaveBat(
   ctx.save();
   ctx.translate(cx, cy);
   if (!e.frozen) {
-    ctx.translate(0, Math.sin(timeSec * 6 + e.id) * 1.4);
+    ctx.translate(0, Math.sin(timeSec * 6 + e.id) * 1.4 * GAME_ART_SCALE);
   }
-  ctx.scale(e.dir, 1);
+  ctx.scale(e.dir * GAME_ART_SCALE, GAME_ART_SCALE);
 
   const furMain = e.frozen ? '#596378' : '#251e24';
   const furLight = e.frozen ? '#7e8ba3' : '#40343d';
@@ -149,7 +149,7 @@ export function drawWispGhost(
   timeSec: number
 ): void {
   const cx = e.x + e.w / 2;
-  const bob = e.frozen ? 0 : Math.sin(e.phase * 2.0) * 2.5;
+  const bob = e.frozen ? 0 : Math.sin(e.phase * 2.0) * 2.5 * GAME_ART_SCALE;
   const cy = WORLD_H - (e.y + e.h / 2 + bob);
 
   ctx.save();
@@ -358,13 +358,13 @@ export function drawAllEnemies(
 
     if (showDissolveMeter && e.frozenFrames > 6) {
       const frac = Math.min(1, e.frozenFrames / DISSOLVE_FRAMES);
-      const barW = 26;
+      const barW = 26 * GAME_ART_SCALE;
       const barX = e.x + e.w / 2 - barW / 2;
-      const barY = WORLD_H - (e.y + e.h + 9);
+      const barY = WORLD_H - (e.y + e.h + 9 * GAME_ART_SCALE);
       ctx.fillStyle = 'rgba(8, 10, 16, 0.78)';
-      ctx.fillRect(barX - 1, barY - 1, barW + 2, 5);
+      ctx.fillRect(barX - GAME_ART_SCALE, barY - GAME_ART_SCALE, barW + 2 * GAME_ART_SCALE, 5 * GAME_ART_SCALE);
       ctx.fillStyle = 'rgba(255, 200, 90, 0.95)';
-      ctx.fillRect(barX, barY, barW * frac, 3);
+      ctx.fillRect(barX, barY, barW * frac, 3 * GAME_ART_SCALE);
     }
   }
 }
@@ -377,23 +377,24 @@ export function drawEnemyGlowingEyes(
     const e = enemies[i];
     if (e.frozen) continue;
 
+    const scale = GAME_ART_SCALE;
     if (e.type === 'ghost') {
-      const bob = Math.sin(e.phase * 2.0) * 2.5;
-      const cy = WORLD_H - (e.y + e.h / 2 + bob) - 7.5;
-      const cx = e.x + e.w / 2 + e.dir * 1.5;
-      drawGlowingEye(ctx, cx - 2.3, cy, 1.5, '#d6fbff', true);
-      drawGlowingEye(ctx, cx + 2.3, cy, 1.5, '#d6fbff', true);
+      const bob = Math.sin(e.phase * 2.0) * 2.5 * scale;
+      const cy = WORLD_H - (e.y + e.h / 2 + bob) - 7.5 * scale;
+      const cx = e.x + e.w / 2 + e.dir * 1.5 * scale;
+      drawGlowingEye(ctx, cx - 2.3 * scale, cy, 1.5 * scale, '#d6fbff', true);
+      drawGlowingEye(ctx, cx + 2.3 * scale, cy, 1.5 * scale, '#d6fbff', true);
     } else if (e.type === 'crawler') {
-      const cx = e.x + e.w / 2 + e.dir * 8.5;
-      const cy = WORLD_H - e.y - 10;
-      drawGlowingEye(ctx, cx - 1.5, cy, 1.5, '#ff4d4d', false);
-      drawGlowingEye(ctx, cx + 2.0, cy - 0.8, 1.2, '#ff6666', false);
-      drawGlowingEye(ctx, cx - 2.5, cy - 2.2, 0.9, '#ff4d4d', false);
+      const cx = e.x + e.w / 2 + e.dir * 8.5 * scale;
+      const cy = WORLD_H - e.y - 10 * scale;
+      drawGlowingEye(ctx, cx - 1.5 * scale, cy, 1.5 * scale, '#ff4d4d', false);
+      drawGlowingEye(ctx, cx + 2.0 * scale, cy - 0.8 * scale, 1.2 * scale, '#ff6666', false);
+      drawGlowingEye(ctx, cx - 2.5 * scale, cy - 2.2 * scale, 0.9 * scale, '#ff4d4d', false);
     } else {
       const cx = e.x + e.w / 2;
-      const cy = WORLD_H - (e.y + e.h / 2) - 1;
-      drawGlowingEye(ctx, cx - 2.4, cy, 1.4, '#ff4040', false);
-      drawGlowingEye(ctx, cx + 2.4, cy, 1.4, '#ff4040', false);
+      const cy = WORLD_H - (e.y + e.h / 2) - 1 * scale;
+      drawGlowingEye(ctx, cx - 2.4 * scale, cy, 1.4 * scale, '#ff4040', false);
+      drawGlowingEye(ctx, cx + 2.4 * scale, cy, 1.4 * scale, '#ff4040', false);
     }
   }
 }
